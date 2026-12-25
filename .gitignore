@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.log
+/desktop.png
+/phone.png
+/eye.png

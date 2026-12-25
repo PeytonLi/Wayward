@@ -1,0 +1,23 @@
+{
+  "text": "At reception, go east. Take the stairs to level 2. Continue to the junction. Follow signs for oncology.",
+  "words": [
+    { "text": "At", "start": 80 },
+    { "text": "reception,", "start": 274 },
+    { "text": "go", "start": 928 },
+    { "text": "east.", "start": 1083 },
+    { "text": "Take", "start": 2300 },
+    { "text": "the", "start": 2561 },
+    { "text": "stairs", "start": 2683 },
+    { "text": "to", "start": 3030 },
+    { "text": "level", "start": 3179 },
+    { "text": "2.", "start": 3617 },
+    { "text": "Continue", "start": 4660 },
+    { "text": "to", "start": 5190 },
+    { "text": "the", "start": 5302 },
+    { "text": "junction.", "start": 5415 },
+    { "text": "Follow", "start": 6820 },
+    { "text": "signs", "start": 7248 },
+    { "text": "for", "start": 7580 },
+    { "text": "oncology.", "start": 7757 }
+  ]
+}
