@@ -9,7 +9,7 @@ export const rooms = {
   W: [120, 165, "West Lift"],
   E: [520, 165, "East Lift"],
   S: [610, 165, "Stairs"],
-  J2: [320, 165, "S17"],
+  J2: [320, 165, "Junction"],
   oncology: [320, 232, "Cancer Centre"],
   imaging: [320, 78, "Imaging"],
   cardiology: [120, 78, "Cardiology"],
@@ -149,7 +149,7 @@ export function simulate(r: Revision, p: Profile, control = false) {
     )
       return finish(
         "NAME",
-        "S17 reads “Cancer Centre” in green. No visible match for “" +
+        "The sign reads “Cancer Centre” . No visible match for “" +
           r.sign +
           "”.",
         3,

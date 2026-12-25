@@ -12,15 +12,15 @@ For local reactive storage, start `npx convex dev` first in a separate terminal 
 
 ## Try the demo
 
-1. Select Original, First-time, then Eye level. S17 says Cancer Centre. Play Line 4 to hear the conflicting name.
-2. Choose Repaired. All three visitors arrive. Use Show before to inspect the previous route.
-3. Close East Lift and test again. Check the three affected profiles and the unaffected Pharmacy control.
-4. Draft a step-free revision, then test. Close both lifts to see why a facilities review is necessary.
-5. Share a built-in example such as /?sample=C. These links contain only a fixture code. Custom drafts stay out of links.
+1. The page opens on Original directions and Margaret, a first-time visitor, walks the route. She stops at the junction because the letter says Oncology and the sign says Cancer Centre. Choose Eye level to see what she sees, and Hear Margaret to listen.
+2. Select Apply fix and retest. All three visitors arrive. Show before replays the earlier directions, and What changed compares the two tests.
+3. Choose East Lift breaks. The same directions now fail for everyone, while the separate Pharmacy route still works.
+4. Edit any line under Reception says, the letter, or the lift switches, then select Test directions. Choose Both lifts break to see a case that better wording cannot fix.
+5. Copy a link to a successful built-in example, or open one such as /?sample=C. These links contain only a fixture code. Custom drafts stay out of links.
 
 ## Inputs and data
 
-The editor accepts the four-clause grammar shown in Voice & transcript. Use the sample clips or type text with no provider. For optional local microphone transcription set ASSEMBLYAI_API_KEY in .env.local and restart Vite. Never prefix this secret with VITE_. Consent sends audio through the local development middleware to AssemblyAI. Transcript deletion is best effort. Confirm provider retention and costs before use. Browser recording stops after 45 seconds. Editing removes word timing links. Only confirmed structured fields are used for simulation.
+The editor accepts the four-clause grammar shown under Use a voice recording. Use the sample clips or type text with no provider. For optional local microphone transcription set ASSEMBLYAI_API_KEY in .env.local and restart Vite. Never prefix this secret with VITE_. Consent sends audio through the local development middleware to AssemblyAI. Transcript deletion is best effort. Confirm provider retention and costs before use. Browser recording stops after 45 seconds. Editing removes word timing links. Only confirmed structured fields are used for simulation.
 
 The local Vite development and preview servers provide the recording endpoint on loopback only. A static host alone cannot transcribe. Keep the server private. The browser holds a random guest capability and caches the last 40 runs. Convex schedules guest removal after 24 hours. Reset rotates the local capability, leaving prior server rows to expire. Use fictional inputs only.
 
@@ -37,7 +37,7 @@ Convex hosts everything on the production deployment exciting-oriole-49: the bac
 
 For a release, run `npm run deploy` while logged in to Convex, or with CONVEX_DEPLOY_KEY set to a production key that can deploy, view environment variables and run internal functions. It builds with the production URL, pushes the backend and publishes dist atomically. Unknown extensionless paths serve index.html, which covers the AuthKit /callback. The host ignores Range requests, so load any seekable audio through src/audio.ts. Verify with WAYWARD_URL set to https://exciting-oriole-49.convex.site/ and WAYWARD_BACKEND set to https://exciting-oriole-49.convex.cloud before running npm run smoke. No patient information should be entered.
 
-The 3D scene shows one floor per step. Drag to rotate and scroll to zoom. Eye level uses authored views. Map mode shows both floors without WebGL. The step timeline is illustrative. These simulated outcomes cannot certify accessibility or predict individual behavior.
+The 3D scene shows one floor per step. Drag to rotate. Eye level uses authored views. Map mode shows both floors without WebGL. The step timeline is illustrative. These simulated outcomes cannot certify accessibility or predict individual behavior.
 
 ## Checks
 

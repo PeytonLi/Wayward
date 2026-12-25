@@ -103,7 +103,7 @@ export default function Speech({
   return (
     <details>
       <summary>
-        {client ? "Record team directions" : "Voice & transcript"}
+        {client ? "Record team directions" : "Use a voice recording"}
       </summary>
       {!client && (
         <button
@@ -112,14 +112,14 @@ export default function Speech({
             try {
               url(await loadAudio("/reception.wav"));
               times(sample.words);
-              status("AssemblyAI sample · Select a word to hear it.");
+              status("Transcribed by AssemblyAI. Select a word to hear it.");
             } catch {
               status("Audio unavailable. The transcript is still available.");
             }
           }}
           disabled={state === "Transcribing"}
         >
-          Load recorded directions
+          Try a sample recording
         </button>
       )}
       {(client || ["localhost", "127.0.0.1"].includes(location.hostname)) && (
@@ -132,14 +132,19 @@ export default function Speech({
             disabled={["Transcribing", "Requesting microphone"].includes(state)}
             onClick={record}
           >
-            {state === "Recording"
-              ? "Stop & transcribe"
-              : "Record with consent"}
+            {state === "Recording" ? "Stop & transcribe" : "Record your own"}
           </button>
         </>
       )}
       <p role="status">{state}</p>
-      {audio && <audio controls ref={player} src={audio} />}
+      {audio && (
+        <audio
+          controls
+          aria-label="Recorded directions"
+          ref={player}
+          src={audio}
+        />
+      )}
       {words.map((w, i) => (
         <button
           className="word"
@@ -166,7 +171,7 @@ export default function Speech({
         }}
       />
       {parsed ? (
-        <button onClick={() => apply(parsed)}>Use in draft</button>
+        <button onClick={() => apply(parsed)}>Use these directions</button>
       ) : (
         <p>
           Check the corridor and lift names. Follow the sample sentence format.
@@ -179,7 +184,7 @@ export default function Speech({
           times([]);
         }}
       >
-        Sample text
+        Reset text
       </button>
     </details>
   );

@@ -43,7 +43,6 @@ function Panel({ revision, load }: Props) {
   }
   return (
     <article>
-      <small>ORGANIZATION REVIEW</small>
       <button onClick={() => void signOut()}>Sign out</button>
       {error && (
         <p role="alert">Review unavailable. Your guest tests are unaffected.</p>

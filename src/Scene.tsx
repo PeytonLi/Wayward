@@ -1,15 +1,18 @@
 import { useEffect, useRef } from "react";
 import * as T from "three";
 import { rooms, type Node, type Revision } from "./domain";
+import { people } from "./Visitor";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 export default function Scene({
   path,
   r,
+  who,
   eye,
   next,
   fallback,
 }: {
   path: Node[];
+  who: number;
   r: Revision;
   eye: boolean;
   next?: Node;
@@ -17,7 +20,7 @@ export default function Scene({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const gpu = useRef<T.WebGLRenderer | null>(null);
-  const orbit = useRef({ angle: new T.Vector3(9, 37, 37), zoom: 1 });
+  const orbit = useRef({ angle: new T.Vector3(20, 34, 33), zoom: 1 });
   useEffect(() => {
     try {
       const renderer = new T.WebGLRenderer({ antialias: true });
@@ -43,8 +46,8 @@ export default function Scene({
     const scene = new T.Scene(),
       here = path[path.length - 1],
       upper = rooms[here][1] < 260;
-    scene.background = new T.Color(eye ? "#e6f0ee" : "#dce7e3");
-    scene.add(new T.HemisphereLight(0xfffdfa, 0xc1d5dc, 1.75));
+    scene.background = new T.Color(eye ? "#e6f0ee" : "#e3ece8");
+    scene.add(new T.HemisphereLight(0xfffdfa, 0xc1d5dc, eye ? 2.5 : 1.75));
     const sun = new T.DirectionalLight(0xfff5ed, 1.95);
     sun.position.set(-10, 22, 12);
     sun.castShadow = !eye;
@@ -98,16 +101,15 @@ export default function Scene({
       c.width = 1024;
       c.height = 128;
       const g = c.getContext("2d")!;
-      g.font = "bold 70px Arial, sans-serif";
+      const face = '"Atkinson Hyperlegible Next Variable", Arial, sans-serif';
+      g.font = "bold 70px " + face;
       const width = eye ? 768 : Math.ceil(g.measureText(text).width) + 84;
       c.width = width;
       g.fillStyle = color;
       g.beginPath();
       g.roundRect(0, 0, width, 128, eye ? 8 : 27);
       g.fill();
-      g.font = eye
-        ? "bold 62px Arial, sans-serif"
-        : "bold 70px Arial, sans-serif";
+      g.font = eye ? "bold 66px " + face : "bold 70px " + face;
       g.fillStyle = "white";
       g.textAlign = "center";
       g.fillText(text, width / 2, 87, width - 40);
@@ -245,7 +247,7 @@ export default function Scene({
         label(
           closed ? "× " + name : name,
           x,
-          name.includes("Lift") ? 4.2 : n === "J2" ? 3.65 : 2.85,
+          name.includes("Lift") ? 4.2 : n === "J2" || n === here ? 4 : 2.85,
           z,
           closed ? "#ad4526" : n === "J2" ? "#146b53" : "#183938",
           n === "J2" ? 0.65 : 0.85,
@@ -263,7 +265,7 @@ export default function Scene({
         Math.abs(a.x - b.x) + 0.22,
         0.06,
         Math.abs(a.z - b.z) + 0.22,
-        "#008b70",
+        people[who].color,
       );
     }
     const p = point(here);
@@ -317,34 +319,63 @@ export default function Scene({
       camera.zoom = orbit.current.zoom;
       controls.maxPolarAngle = 1.38;
       controls.enablePan = false;
-      controls.minZoom = 0.65;
-      controls.maxZoom = 3;
+      // Leave the wheel and vertical swipes to the page so the model never traps scrolling.
+      controls.enableZoom = false;
+      renderer.domElement.style.touchAction = "pan-y";
       const walker = new T.Group();
       scene.add(walker);
       walker.position.copy(p);
-      walker.add(box(0, 1.04, 0, 0.72, 0.88, 0.49, "#ef5723"));
+      walker.add(box(0, 1.04, 0, 0.72, 0.88, 0.49, people[who].color));
       const legs = [-1, 1].map((i) =>
         box(0.19 * i, 0.32, 0, 0.26, 0.62, 0.28, "#213945"),
       );
       const arms = [-1, 1].map((i) =>
-        box(0.45 * i, 1, 0, 0.18, 0.7, 0.21, "#bf4323"),
+        box(0.45 * i, 1, 0, 0.18, 0.7, 0.21, people[who].color),
       );
       walker.add(...legs, ...arms);
       const head = new T.Mesh(
         new T.SphereGeometry(0.42),
-        new T.MeshStandardMaterial({ color: "#f3b786" }),
+        new T.MeshStandardMaterial({
+          color: ["#e0a780", "#c98a66", "#8b5a3c"][who],
+        }),
       );
       head.position.set(0, 1.8, 0);
       walker.add(head);
       const hair = new T.Mesh(
         new T.SphereGeometry(0.435, 16, 12, 0, Math.PI * 2, 0, 1.35),
-        new T.MeshStandardMaterial({ color: "#433b34" }),
+        new T.MeshStandardMaterial({
+          color: ["#3a2620", "#f4efe2", "#1d1a1a"][who],
+        }),
       );
       hair.position.copy(head.position);
       walker.add(hair);
+      const wheels: T.Mesh[] = [];
+      if (who === 2) {
+        for (const leg of legs) {
+          leg.position.set(leg.position.x, 0.5, 0.42);
+          leg.rotation.x = 0.35;
+        }
+        walker.add(
+          box(0, 0.6, 0.05, 0.8, 0.12, 0.8, "#26343a"),
+          box(0, 1.05, -0.36, 0.8, 0.9, 0.1, "#26343a"),
+        );
+        for (const i of [-1, 1]) {
+          const wheel = new T.Mesh(
+            new T.TorusGeometry(0.46, 0.07, 8, 24),
+            new T.MeshStandardMaterial({ color: "#26343a" }),
+          );
+          wheel.position.set(0.58 * i, 0.5, -0.08);
+          wheel.rotation.y = Math.PI / 2;
+          wheels.push(wheel);
+        }
+        walker.add(...wheels);
+      }
       const ring = new T.Mesh(
         new T.RingGeometry(0.72, 0.86, 48),
-        new T.MeshBasicMaterial({ color: "#e55b24", side: T.DoubleSide }),
+        new T.MeshBasicMaterial({
+          color: people[who].color,
+          side: T.DoubleSide,
+        }),
       );
       ring.rotation.x = -Math.PI / 2;
       walker.add(ring);
@@ -360,10 +391,11 @@ export default function Scene({
           const t = Math.min(1, (now - start) / 880);
           const swing = Math.sin(t * Math.PI * 6);
           walker.position.lerpVectors(p, to, t);
-          walker.position.y += Math.abs(swing) * 0.065;
+          if (!wheels.length) walker.position.y += Math.abs(swing) * 0.065;
           for (let i = 0; i < 2; i++) {
-            legs[i].rotation.x = (i ? 1 : -1) * swing * 0.58;
-            arms[i].rotation.x = -legs[i].rotation.x * 0.8;
+            if (!wheels.length)
+              legs[i].rotation.x = (i ? 1 : -1) * swing * 0.58;
+            arms[i].rotation.x = (i ? -1 : 1) * swing * 0.46;
           }
           draw();
           if (t < 1) frame = requestAnimationFrame(move);
@@ -425,7 +457,7 @@ export default function Scene({
           2 * Math.atan(Math.max(0.59, 0.71 / camera.aspect)),
         );
       } else {
-        const width = Math.max(41, (23 * w) / h);
+        const width = Math.max(42, (28 * w) / h);
         camera.left = -width / 2;
         camera.right = width / 2;
         camera.top = (width * h) / w / 2;
@@ -450,13 +482,17 @@ export default function Scene({
         }
       });
     };
-  }, [signature, r, eye, next]);
+  }, [signature, r, who, eye, next]);
   return (
     <div
       className="scene"
       ref={ref}
       role="img"
-      aria-label={"Hospital at " + rooms[path[path.length - 1]][2]}
+      aria-label={
+        eye && path[path.length - 1] === "J2"
+          ? "Junction seen at eye level. The sign points to Cancer Centre and Imaging."
+          : people[who].name + " at " + rooms[path[path.length - 1]][2]
+      }
     />
   );
 }

@@ -33,18 +33,20 @@ try {
   );
   const click = async (name) =>
     p.getByRole("button", { name, exact: true }).click();
-  await p.getByText("Hear the visitor").click();
-  await p.locator(".visitor audio").evaluate(async (a) => {
-    await a.play();
-    a.pause();
-  });
+  await click("Hear Margaret");
+  await p.waitForFunction(
+    () => document.querySelector(".visitor audio").currentTime > 0.1,
+  );
+  await p.locator(".visitor audio").evaluate((a) => a.pause());
+  await click("Hear Margaret");
+  await p.locator(".visitor audio").evaluate((a) => a.pause());
   await click("Replay");
   await p.getByRole("button", { name: "Replay", exact: true }).waitFor();
   await click("Eye level");
-  await p.locator(".sign").waitFor();
+  await p.getByRole("img", { name: /sign points to Cancer Centre/ }).waitFor();
   if (process.env.WAYWARD_SHOTS) {
-    await p.locator(".scene").scrollIntoViewIfNeeded();
-    await p.locator(".scene").screenshot({ path: "eye.png" });
+    await p.locator(".stage").scrollIntoViewIfNeeded();
+    await p.locator(".stage").screenshot({ path: "eye.png" });
   }
   await click("Map");
   await p.locator("svg[role=img]").waitFor();
@@ -52,29 +54,31 @@ try {
   await second.goto(p.url());
   await p.bringToFront();
   await p
-    .getByText(/Repaired/)
+    .getByText(/Clearer directions/)
     .first()
     .click();
-  await p.getByText("3/3 arrived", { exact: true }).waitFor();
+  await p.getByText("3 of 3 arrived", { exact: true }).waitFor();
   await second
-    .getByText("3/3 arrived", { exact: true })
+    .getByText("3 of 3 arrived", { exact: true })
     .waitFor({ timeout: 7000 });
   await click("Show before");
   await p.locator("mark").waitFor();
   await p
-    .getByText(/East closed/)
+    .getByText(/East Lift breaks/)
     .first()
     .click();
-  await p.getByText("0/3 arrived", { exact: true }).waitFor();
+  await p.getByText("0 of 3 arrived", { exact: true }).waitFor();
   const guest = await browser.newPage();
   await guest.goto(p.url());
-  await guest.getByText("1/3 arrived", { exact: true }).waitFor();
+  await guest.getByText("1 of 3 arrived", { exact: true }).waitFor();
   await guest.goto(p.url() + "?sample=C");
-  await guest.getByText("0/3 arrived", { exact: true }).waitFor();
+  await guest.getByText("0 of 3 arrived", { exact: true }).waitFor();
   assert.equal(
     await guest.getByText("Test directions", { exact: true }).count(),
     0,
   );
+  assert.equal(await guest.locator("aside select, aside input").count(), 0);
+  await guest.getByRole("button", { name: "Hear line 1" }).click();
   await guest.close();
   if (!process.env.WAYWARD_URL) {
     const response = await p.request.post(p.url() + "speech", {
@@ -83,40 +87,40 @@ try {
     assert([503, 403].includes(response.status()));
   }
   await p.reload();
-  await p.getByText("0/3 arrived", { exact: true }).waitFor();
+  await p.getByText("0 of 3 arrived", { exact: true }).waitFor();
   await p.setViewportSize({ width: 390, height: 844 });
   await p.locator("canvas").waitFor();
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
   await click("Reset demo");
-  await p.getByText("1/3 arrived", { exact: true }).waitFor();
+  await p.getByText("1 of 3 arrived", { exact: true }).waitFor();
   if (process.env.WAYWARD_SHOTS) await p.screenshot({ path: "phone.png" });
   await second
-    .getByText("1/3 arrived", { exact: true })
+    .getByText("1 of 3 arrived", { exact: true })
     .waitFor({ timeout: 4000 });
-  await p.getByText("Voice & transcript").click();
-  await click("Load recorded directions");
+  await p.getByText("Use a voice recording").click();
+  await click("Try a sample recording");
   await p.locator(".word").last().click();
   await p.waitForFunction(
-    () => document.querySelector("#directions audio")?.currentTime > 7.7,
+    () =>
+      document.querySelector("#directions details audio")?.currentTime > 7.7,
   );
-  await p.locator("#directions audio").evaluate((a) => a.pause());
-  await p.getByText("Use in draft").waitFor();
+  await p.locator("#directions details audio").evaluate((a) => a.pause());
+  await p.getByText("Use these directions").waitFor();
   await p.getByLabel("Directions transcript").fill("Turn at the desk");
   await p.getByText(/Check the corridor/).waitFor();
-  await click("Sample text");
-  await click("Use in draft");
+  await click("Reset text");
+  await click("Use these directions");
   await p
-    .getByText(/Both closed/)
+    .getByText(/Both lifts break/)
     .first()
     .click();
-  await p.getByRole("button", { name: /Step-free/ }).click();
-  await p.getByText(/No confirmed route/).waitFor();
+  await p.getByText(/Better wording can’t fix this/).waitFor();
   await click("Reset demo");
-  await click("Apply & retest");
-  await p.getByText("3/3 arrived", { exact: true }).waitFor();
-  await p.getByText("1 → 3 arrivals").waitFor();
+  await click("Apply fix and retest");
+  await p.getByText("3 of 3 arrived", { exact: true }).waitFor();
+  await p.getByText(/1 → 3 arrivals/).waitFor();
   await click("Reset demo");
   await p.getByText("Sign in with WorkOS").waitFor();
   const fallback = await context.newPage();
