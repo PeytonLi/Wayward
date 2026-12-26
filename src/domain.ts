@@ -13,7 +13,7 @@ export const rooms = {
   oncology: [320, 232, "Cancer Centre"],
   imaging: [320, 78, "Imaging"],
   cardiology: [120, 78, "Cardiology"],
-  outpatients: [520, 78, "Outpatients"],
+  outpatients: [520, 232, "Outpatients"],
 } as const;
 export type Node = keyof typeof rooms;
 export type Side = "East" | "West";

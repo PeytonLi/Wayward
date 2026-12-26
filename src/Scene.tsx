@@ -1,33 +1,108 @@
 import { useEffect, useRef } from "react";
 import * as T from "three";
-import { rooms, type Node, type Revision } from "./domain";
-import { people } from "./Visitor";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-export default function Scene({
-  path,
-  r,
-  who,
-  eye,
-  next,
-  fallback,
-}: {
-  path: Node[];
-  who: number;
+import {
+  goal,
+  places,
+  rooms,
+  type Node,
+  type Place,
+  type Revision,
+  type Side,
+} from "./domain";
+import { people } from "./Visitor";
+/** Height of level 2 above level 1, pulled apart so both floors stay visible. */
+const RISE = 14.5;
+const spots: Record<Node, [number, number]> = {
+  reception: [0, 0],
+  west: [-8.5, 0],
+  east: [8.5, 0],
+  stairs: [13.8, 0],
+  pharmacy: [-13, -3.3],
+  W: [-8.5, 0],
+  E: [8.5, 0],
+  S: [13.8, 0],
+  J2: [0, 0],
+  oncology: [0, 3.3],
+  imaging: [0, -3.3],
+  cardiology: [-13, -3.3],
+  outpatients: [8.5, 3.3],
+};
+const upper = (n: Node) => rooms[n][1] < 260;
+const at = (n: Node, z = spots[n][1]) =>
+  new T.Vector3(spots[n][0], upper(n) ? RISE : 0, z);
+/** Corners walked between two neighbouring stops. */
+function leg(a: Node, b: Node) {
+  const from = at(a),
+    to = at(b);
+  if (upper(a) !== upper(b)) return [from, at(a, -2.2), at(b, -2.2), to];
+  if (from.x !== to.x && from.z !== to.z)
+    return [from, new T.Vector3(to.x, from.y, from.z), to];
+  return [from, to];
+}
+const skin = ["#e0a780", "#b87352", "#8b5a3c"],
+  hair = ["#3a2620", "#f4efe2", "#1d1a1a"];
+type Props = {
   r: Revision;
+  paths: Node[][];
+  arrived: boolean[];
+  who: number;
+  step: number;
+  playing: boolean;
   eye: boolean;
-  next?: Node;
+  toggle?: (side: Side) => void;
   fallback: () => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const gpu = useRef<T.WebGLRenderer | null>(null);
-  const orbit = useRef({ angle: new T.Vector3(20, 34, 33), zoom: 1 });
+};
+type Label = {
+  text: string;
+  spot: T.Vector3;
+  kind: string;
+  lift?: Side;
+};
+export default function Scene(props: Props) {
+  const { r, paths, arrived, who, step, playing, eye, toggle, fallback } =
+    props;
+  const host = useRef<HTMLDivElement>(null),
+    gpu = useRef<T.WebGLRenderer | null>(null),
+    tags = useRef<HTMLDivElement>(null),
+    walk = useRef<(progress: number) => void>(() => {}),
+    angle = useRef(new T.Vector3(10, 25, 35));
+  const to = goal(r),
+    closed = [...r.closed].sort().join(),
+    route = paths.map((p) => p.join()).join("|"),
+    here = paths[who][Math.min(step, paths[who].length - 1)],
+    // Eye level is a still view, so only that view depends on where they stand.
+    stand = eye ? here : undefined;
+  const labels: Label[] = [
+    { text: "Reception", spot: new T.Vector3(0, 0, 7.6), kind: "room" },
+    { text: "Stairs", spot: new T.Vector3(13.8, 3.2, -4), kind: "room" },
+    ...(Object.keys(places) as Place[]).map((p) => {
+      const spot = at(p);
+      return {
+        text: places[p].sign,
+        spot: new T.Vector3(
+          spot.x < 0 ? -14.8 : spot.x,
+          spot.y + (spot.z < 0 ? 3.4 : 0),
+          spot.z < 0 ? -5 : 7.6,
+        ),
+        kind: p === to ? "room target" : "room",
+      };
+    }),
+    ...(["West", "East"] as Side[]).map((side) => ({
+      text: side + " Lift",
+      spot: new T.Vector3(side === "West" ? -8.5 : 8.5, 5.2, -2),
+      kind: "lift",
+      lift: side,
+    })),
+  ];
   useEffect(() => {
     try {
-      const renderer = new T.WebGLRenderer({ antialias: true });
+      const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = T.PCFShadowMap;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       gpu.current = renderer;
-      ref.current!.appendChild(renderer.domElement);
+      host.current!.prepend(renderer.domElement);
       return () => {
         renderer.dispose();
         renderer.domElement.remove();
@@ -37,462 +112,545 @@ export default function Scene({
       fallback();
     }
   }, []);
-  const signature = path.join(",");
   useEffect(() => {
-    const host = ref.current!;
-    const renderer = gpu.current;
+    const renderer = gpu.current,
+      box = host.current!;
     if (!renderer) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    const scene = new T.Scene(),
-      here = path[path.length - 1],
-      upper = rooms[here][1] < 260;
-    scene.background = new T.Color(eye ? "#e6f0ee" : "#e3ece8");
-    scene.add(new T.HemisphereLight(0xfffdfa, 0xc1d5dc, eye ? 2.5 : 1.75));
-    const sun = new T.DirectionalLight(0xfff5ed, 1.95);
-    sun.position.set(-10, 22, 12);
-    sun.castShadow = !eye;
-    sun.shadow.mapSize.set(1024, 1024);
+    const scene = new T.Scene();
+    scene.add(new T.HemisphereLight(0xfffdfa, 0xc1d5dc, stand ? 2.5 : 1.9));
+    const sun = new T.DirectionalLight(0xfff5ed, 1.9);
+    sun.position.set(-14, RISE + 24, 16);
+    sun.target.position.set(0, RISE / 2, 0);
+    sun.castShadow = !stand;
+    sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, {
-      left: -21,
-      right: 21,
-      top: 19,
-      bottom: -19,
+      left: -26,
+      right: 26,
+      top: 26,
+      bottom: -26,
       near: 0.5,
-      far: 60,
+      far: 80,
     });
-    sun.shadow.camera.updateProjectionMatrix();
-    sun.shadow.normalBias = 0.025;
-    sun.shadow.bias = -0.00025;
-    sun.shadow.autoUpdate = false;
-    sun.shadow.needsUpdate = true;
-    scene.add(sun);
-    const camera = eye
-      ? new T.PerspectiveCamera(64, 1, 0.05, 100)
-      : new T.OrthographicCamera(-20, 20, 12, -12, 0.1, 150);
-    function box(
-      x: number,
-      y: number,
-      z: number,
-      w: number,
-      h: number,
-      d: number,
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.bias = -0.0003;
+    scene.add(sun, sun.target);
+    function solid(
+      parent: T.Object3D,
+      [x, y, z]: number[],
+      [w, h, d]: number[],
       color: string,
+      glass = 1,
     ) {
       const mesh = new T.Mesh(
         new T.BoxGeometry(w, h, d),
-        new T.MeshStandardMaterial({ color }),
+        new T.MeshStandardMaterial({
+          color,
+          transparent: glass < 1,
+          opacity: glass,
+          depthWrite: glass === 1,
+        }),
       );
       mesh.position.set(x, y, z);
-      mesh.castShadow = y > 0.2;
-      mesh.receiveShadow = true;
-      scene.add(mesh);
+      mesh.castShadow = glass === 1 && y > 0.2;
+      mesh.receiveShadow = glass === 1;
+      parent.add(mesh);
       return mesh;
     }
-    const pins: { sprite: T.Sprite; base: T.Vector3; aspect: number }[] = [];
-    function label(
+    function board(
+      parent: T.Object3D,
       text: string,
-      x: number,
-      y: number,
-      z: number,
-      color = "#193c38",
-      scale = 1,
+      [x, y, z]: number[],
+      turn: number,
+      width = 4.6,
     ) {
       const c = document.createElement("canvas");
       c.width = 1024;
-      c.height = 128;
+      c.height = 176;
       const g = c.getContext("2d")!;
-      const face = '"Atkinson Hyperlegible Next Variable", Arial, sans-serif';
-      g.font = "bold 70px " + face;
-      const width = eye ? 768 : Math.ceil(g.measureText(text).width) + 84;
-      c.width = width;
-      g.fillStyle = color;
-      g.beginPath();
-      g.roundRect(0, 0, width, 128, eye ? 8 : 27);
-      g.fill();
-      g.font = eye ? "bold 66px " + face : "bold 70px " + face;
-      g.fillStyle = "white";
+      g.fillStyle = "#005c42";
+      g.fillRect(0, 0, 1024, 176);
+      g.fillStyle = "#fff";
+      g.font =
+        'bold 100px "Atkinson Hyperlegible Next Variable", Arial, sans-serif';
       g.textAlign = "center";
-      g.fillText(text, width / 2, 87, width - 40);
+      g.fillText(text, 512, 122, 980);
       const map = new T.CanvasTexture(c);
       map.colorSpace = T.SRGBColorSpace;
-      const sprite = new T.Sprite(
-        new T.SpriteMaterial({ map, depthTest: false, depthWrite: false }),
+      const mesh = new T.Mesh(
+        new T.PlaneGeometry(width, (width * 176) / 1024),
+        new T.MeshBasicMaterial({ map }),
       );
-      sprite.position.set(x, y, z);
-      sprite.scale.set(6 * scale, scale, 1);
-      sprite.renderOrder = 3;
-      if (!eye)
-        pins.push({
-          sprite,
-          base: sprite.position.clone(),
-          aspect: width / 128,
-        });
-      scene.add(sprite);
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = turn;
+      parent.add(mesh);
     }
-    function point(n: Node) {
-      const [x, z] = rooms[n];
-      return new T.Vector3((x - 320) / 19, 0.1, (z - (upper ? 165 : 370)) / 15);
-    }
-    box(0, -0.57, 0, 36, 0.55, 16, "#94aaa7");
-    box(0, -0.2, 0, 36, 0.4, 16, "#eceee4");
-    box(0, 0.014, 0, 35.9, 0.01, 2.9, "#c4e0d9");
-    for (const z of [-1.48, 1.48])
-      box(0, 0.019, z, 35.9, 0.01, 0.055, "#639889");
-    if (eye) {
-      box(0, 3.7, 0, 36, 0.18, 16, "#e8eeed");
+    function storey(level: 1 | 2) {
+      const f = new T.Group();
+      f.position.y = level === 2 ? RISE : 0;
+      scene.add(f);
+      const put = (p: number[], s: number[], c: string, g?: number) =>
+        solid(f, p, s, c, g);
+      const tall = stand ? 3.7 : 1.7;
+      put([0, -0.3, 0], [36, 0.6, 16], "#f6f4ec");
+      put([0, -0.75, 0], [36, 0.3, 16], "#7f9a92");
+      put([0, 0.02, 0], [35.8, 0.03, 3], "#cfe5dc");
+      // Rooms on each side of the corridor, tinted where the visitor is headed.
+      const goalHere = upper(to) === (level === 2);
+      if (goalHere) {
+        const [x, z] = spots[to];
+        const wide = x ? 8.6 : 10.8;
+        put(
+          [x < 0 ? -13 : x ? 10.5 : 0, 0.025, z < 0 ? -4.7 : 4.7],
+          [wide, 0.04, 6.2],
+          "#ffe28a",
+        );
+      }
+      put([0, tall / 2, -7.9], [36, tall, 0.25], "#b3cbc4");
+      put([-17.9, tall / 2, 0], [0.25, tall, 16], "#a5c0b8");
+      if (stand) {
+        put([17.9, tall / 2, 0], [0.25, tall, 16], "#a5c0b8");
+        put([0, tall / 2, 7.9], [36, tall, 0.25], "#b3cbc4");
+        put([0, 3.75, 0], [36, 0.1, 16], "#eef3f1");
+        for (let x = -16; x <= 16; x += 4)
+          for (const z of [-5, 0, 5]) {
+            const lamp = put([x, 3.68, z], [2, 0.05, 0.6], "#ffffff");
+            lamp.material.emissive.setHex(0xffffff);
+          }
+      }
       for (let x = -16; x <= 16; x += 4)
-        for (let z = -6; z <= 6; z += 3) {
-          const light = box(x, 3.58, z, 2, 0.05, 0.62, "#ffffff");
-          light.material.emissive.setHex(0xffffff);
+        put([x, tall * 0.55, -7.74], [3.2, tall * 0.5, 0.1], "#cfe6ee");
+      for (const x of [-5.6, 5.6])
+        for (const z of [-4.8, 4.8]) {
+          put([x, tall / 2, z], [0.22, tall, 6], "#b3cbc4");
+          put([x, tall, z], [0.28, 0.08, 6], "#5d8177");
         }
-    }
-    for (const side of [-1, 1]) {
-      box(
-        17.9 * side,
-        eye ? 1.8 : 0.65,
-        0,
-        0.2,
-        eye ? 3.6 : 1.3,
-        16,
-        "#b4cec7",
-      );
-      box(17.76 * side, 1, 0, 0.12, 2.1, 2, "#48746d");
-      box(17.64 * side, 1.55, 0, 0.15, 0.65, 1.4, "#c4e4eb");
-      for (const z of [-3, 3])
-        box(17.7 * side, 0.87, z, 0.14, 0.1, 3, "#bc8d63");
-    }
-    for (let x = -17; x <= 17; x++)
-      box(x, 0.006, 0, 0.015, 0.01, 16, "#dbd9ce");
-    for (let z = -7; z <= 7; z++) box(0, 0.006, z, 36, 0.01, 0.015, "#dbd9ce");
-    for (const x of [-6, 6, 15, -15]) {
-      for (const z of [-5, 5]) {
-        if (x === 15 && z < 0) continue;
-        const height = eye ? 3.6 : 2.15;
-        box(x, height / 2, z, 0.18, height, 5, "#aac4bc");
-        box(x, height, z, 0.21, 0.07, 5, "#42665f");
-        box(x, 0.85, z, 0.34, 0.09, 4.9, "#c59662");
-        box(x, 0.09, z, 0.24, 0.18, 5, "#48756a");
+      // Lifts and stairs line up between floors.
+      for (const side of ["West", "East"] as Side[]) {
+        const x = side === "West" ? -8.5 : 8.5,
+          shut = r.closed.includes(side);
+        put([x, 1.5, -2.9], [3.2, 3, 1.6], shut ? "#c4573b" : "#4f8f84");
+        put([x, 1.25, -2.06], [2.3, 2.5, 0.08], "#c3d2d3");
+        put([x, 1.25, -2], [0.06, 2.5, 0.06], "#5b7a78");
+        if (shut)
+          for (const turn of [-0.6, 0.6])
+            put([x, 1.3, -1.95], [3, 0.24, 0.08], "#b3261e").rotation.z = turn;
       }
-    }
-    box(0, eye ? 1.8 : 1.15, -7.9, 36, eye ? 3.6 : 2.3, 0.2, "#9dbab5");
-    if (eye) box(0, 1.8, 7.9, 36, 3.6, 0.2, "#9dbab5");
-    for (let x = -16; x <= 16; x += 4) {
-      box(x, 1.4, -7.76, 3.6, 1.4, 0.1, "#b8d9e4");
-      box(x, 1.4, -7.68, 0.06, 1.4, 0.07, "#faffff");
-      box(x, 0.6, -7.65, 3.7, 0.1, 0.4, "#ecf3ee");
-    }
-    for (const x of [-8.1, 8.1, -3.4, 3.4]) {
-      box(x, 0.42, 4, 2.4, 0.65, 1.1, "#cb9564");
-      box(x, 0.94, 4.48, 2.4, 0.9, 0.2, "#deaf79");
-      for (const off of [-0.8, 0, 0.8])
-        box(x + off, 0.79, 4, 0.74, 0.16, 0.8, "#f0bd78");
-      box(x, 0.36, -4, 0.7, 0.72, 0.7, "#ca8960");
-      for (let i = 0; i < 4; i++) {
-        const leaf = new T.Mesh(
-          new T.IcosahedronGeometry(0.54),
-          new T.MeshStandardMaterial({ color: i % 2 ? "#488b73" : "#68a77e" }),
+      for (let i = 0; i < 9; i++)
+        put(
+          [13.8, i * 0.15 + 0.1, -1.6 - i * 0.5],
+          [2.8, 0.24, 0.52],
+          i % 2 ? "#c9ccc2" : "#dcded5",
         );
-        leaf.position.set(x + Math.sin(i * 2) * 0.36, 1 + i * 0.2, -4);
-        scene.add(leaf);
-      }
-    }
-    for (const n of Object.keys(rooms) as Node[]) {
-      if (rooms[n][1] < 260 !== upper) continue;
-      const { x, z } = point(n),
-        name = rooms[n][2],
-        closed = r.closed.some((s) => name === s + " Lift");
-      if (name.includes("Lift")) {
-        box(x, 1.48, -2.2, 3.6, 3, 1.5, closed ? "#bd6043" : "#588c86");
-        box(x, 2.71, -1.42, 1.1, 0.34, 0.14, "#173331");
-        box(x, 2.71, -1.34, 0.67, 0.12, 0.04, closed ? "#ee552d" : "#83dca9");
-        box(x + 1.52, 1.18, -1.38, 0.18, 0.42, 0.14, "#234442");
-        for (const dir of [-1, 1])
-          box(x + dir * 0.64, 1.21, -1.42, 1.24, 2.42, 0.1, "#b4c7cb");
-        if (closed)
-          for (const dir of [-1, 1])
-            box(x, 1.18, -1.31, 3, 0.15, 0.06, "#cc472a").rotation.z =
-              dir * 0.55;
-      } else if (name === "Stairs") {
-        for (let i = 0; i < 9; i++) {
-          box(x, i * 0.12, -1 - i * 0.48, 2.6, 0.23, 0.51, "#c6c7be");
-          box(x, i * 0.12 + 0.12, -0.79 - i * 0.48, 2.6, 0.02, 0.09, "#526b68");
-        }
-        for (const offset of [-1.27, 1.27]) {
-          for (const i of [0, 4, 8])
-            box(
-              x + offset,
-              i * 0.12 + 0.53,
-              -1 - i * 0.48,
-              0.06,
-              0.9,
-              0.06,
-              "#527775",
-            );
-          box(x + offset, 1.46, -2.92, 0.1, 0.1, 4.05, "#42706e").rotation.x =
-            Math.atan(0.25);
-        }
-      } else if (n !== "J2") {
-        box(x, 0.46, z + 0.94, 3.8, 0.92, 0.9, "#509c91");
-        box(x, 0.96, z + 0.94, 4, 0.12, 1.1, "#eed0a0");
-        box(x - 0.92, 1.16, z + 0.95, 0.1, 0.42, 0.1, "#345452");
-        box(x - 0.92, 1.43, z + 0.95, 0.86, 0.52, 0.12, "#274541");
-        box(x - 0.92, 1.43, z + 1.02, 0.76, 0.41, 0.02, "#aed6da");
+      for (const x of [12.35, 15.25])
+        put([x, 1.35, -3.6], [0.1, 0.1, 4.6], "#42706e").rotation.x = 0.29;
+      const desk = (x: number, z: number) => {
+        put([x, 0.5, z], [4, 1, 0.9], "#4f9c90");
+        put([x, 1.05, z], [4.2, 0.12, 1.1], "#eed0a0");
+        put([x - 1, 1.5, z], [0.9, 0.6, 0.1], "#274541");
         for (const [w, h] of [
-          [0.52, 0.14],
-          [0.14, 0.52],
+          [0.55, 0.16],
+          [0.16, 0.55],
         ])
-          box(x + 0.8, 0.5, z + 1.4, w, h, 0.06, "#f5fffa");
+          put([x + 0.9, 0.52, z + 0.48], [w, h, 0.06], "#ffffff");
+      };
+      const seats = (x: number, z: number) => {
+        put([x, 0.45, z], [2.8, 0.3, 1], "#e6b070");
+        put([x, 0.95, z + 0.45], [2.8, 0.9, 0.18], "#cb9564");
+      };
+      const bed = (x: number, z: number) => {
+        put([x, 0.5, z], [1.5, 0.4, 2.8], "#ffffff");
+        put([x, 0.74, z + 0.4], [1.52, 0.12, 1.9], "#7fb9ad");
+        put([x, 0.8, z - 1], [1.1, 0.2, 0.55], "#eaf1f4");
+      };
+      const plant = (x: number, z: number) => {
+        put([x, 0.35, z], [0.7, 0.7, 0.7], "#ca8960");
+        for (let i = 0; i < 3; i++) {
+          const leaf = new T.Mesh(
+            new T.IcosahedronGeometry(0.6 - i * 0.1),
+            new T.MeshStandardMaterial({
+              color: i % 2 ? "#488b73" : "#68a77e",
+            }),
+          );
+          leaf.position.set(x + Math.sin(i * 2) * 0.3, 1 + i * 0.4, z);
+          leaf.castShadow = true;
+          f.add(leaf);
+        }
+      };
+      if (!stand) {
+        // Painted on the floor, like a car park.
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 256;
+        const g = c.getContext("2d")!;
+        g.fillStyle = "#4d8a7a";
+        g.font =
+          'bold 118px "Atkinson Hyperlegible Next Variable", Arial, sans-serif';
+        g.textAlign = "center";
+        g.fillText("Level " + level, 256, 168);
+        const map = new T.CanvasTexture(c);
+        map.colorSpace = T.SRGBColorSpace;
+        const paint = new T.Mesh(
+          new T.PlaneGeometry(5, 2.5),
+          new T.MeshBasicMaterial({ map, transparent: true }),
+        );
+        paint.rotation.x = -Math.PI / 2;
+        paint.position.set(-15.2, 0.06, 0);
+        f.add(paint);
       }
-      if (!eye)
-        label(
-          closed ? "× " + name : name,
-          x,
-          name.includes("Lift") ? 4.2 : n === "J2" || n === here ? 4 : 2.85,
-          z,
-          closed ? "#ad4526" : n === "J2" ? "#146b53" : "#183938",
-          n === "J2" ? 0.65 : 0.85,
-        );
-    }
-    const points = path.filter((n) => rooms[n][1] < 260 === upper).map(point);
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1],
-        b = points[i],
-        m = a.clone().lerp(b, 0.5);
-      box(
-        m.x,
-        0.04,
-        m.z,
-        Math.abs(a.x - b.x) + 0.22,
-        0.06,
-        Math.abs(a.z - b.z) + 0.22,
-        people[who].color,
-      );
-    }
-    const p = point(here);
-    const controls = new OrbitControls(camera, renderer.domElement);
-    let frame = 0;
-    if (eye) {
-      const east = r.side === "East";
-      camera.position.set(p.x, 1.55, p.z);
-      if (here === "J2") {
-        const dx = east ? -1 : 1;
-        controls.target.set(dx * 4, 1.9, 0);
-        for (const z of [-1.85, 1.85])
-          box(dx * 4.1, 3.06, z, 0.06, 1.2, 0.06, "#395c55");
-        box(dx * 4.1, 2, 0, 0.11, 1.76, 4.92, "#153731");
-        label(
-          east ? "← Cancer Centre" : "Cancer Centre →",
-          dx * 4,
-          2.42,
-          0,
-          "#006747",
-          0.77,
-        );
-        label(
-          east ? "Imaging →" : "← Imaging",
-          dx * 4,
-          1.58,
-          0,
-          "#006747",
-          0.77,
-        );
+      if (level === 1) {
+        desk(0, 5);
+        desk(-13, -5);
+        for (const x of [-13.5, -9, 9, 13.5]) seats(x, 5.5);
+        for (const x of [-3, 3]) seats(x, -5.6);
+        for (const x of [-4.4, 4.4]) plant(x, 6.4);
+        plant(16.6, 6.6);
+        plant(0, -6.4);
       } else {
-        const transport =
-          rooms[here][2].includes("Lift") || rooms[here][2] === "Stairs";
-        camera.position.z += transport ? 1.45 : 2.96;
-        controls.target.set(p.x, transport ? 1.32 : 1.65, p.z);
-        label(
-          rooms[here][2] +
-            (r.closed.some((s) => rooms[here][2] === s + " Lift")
+        desk(0, -5);
+        desk(0, 5);
+        desk(-13, -5);
+        desk(8.5, 5);
+        for (const x of [-4, 4]) {
+          bed(x, -5.6);
+          bed(x, 5.4);
+        }
+        for (const x of [-15.5, -12.5, -9.5]) bed(x, 5.4);
+        seats(14, 5.5);
+        plant(16.6, 6.6);
+        plant(-7, 6.6);
+      }
+      return f;
+    }
+    const controls = new OrbitControls(
+      stand
+        ? new T.PerspectiveCamera(62, 1, 0.05, 100)
+        : new T.OrthographicCamera(-20, 20, 12, -12, 0.1, 200),
+      renderer.domElement,
+    );
+    const camera = controls.object;
+    let progress = 0;
+    const actors: ((progress: number) => void)[] = [];
+    if (stand) {
+      const f = storey(upper(stand) ? 2 : 1),
+        [x, z] = spots[stand],
+        y = f.position.y;
+      controls.enabled = false;
+      if (stand === "J2") {
+        // Which side is left depends on the lift they came from.
+        const path = paths[who],
+          dx = path[path.indexOf("J2") - 1] === "W" ? 1 : -1;
+        const turn = dx > 0 ? -Math.PI / 2 : Math.PI / 2;
+        solid(f, [dx * 4.4, 2.35, 0], [0.12, 1.9, 5], "#12332c");
+        const [left, right] =
+          dx > 0
+            ? ["← Imaging", "Cancer Centre →"]
+            : ["← Cancer Centre", "Imaging →"];
+        board(f, left, [dx * 4.3, 2.78, 0], turn);
+        board(f, right, [dx * 4.3, 1.92, 0], turn);
+        for (const side of [-1.9, 1.9])
+          solid(f, [dx * 4.4, 3.5, side], [0.07, 0.5, 0.07], "#395c55");
+        camera.position.set(-dx * 0.4, y + 1.6, 0);
+        controls.target.set(dx * 4, y + 2, 0);
+      } else {
+        const south = z > 0,
+          dept = z !== 0,
+          back = south ? 1 : -1;
+        board(
+          f,
+          rooms[stand][2] +
+            (r.closed.some((s) => rooms[stand][2] === s + " Lift")
               ? " · Closed"
               : ""),
-          p.x,
-          transport ? 2.2 : 2.08,
-          p.z + (transport ? -1.33 : 0.92),
-          "#17423a",
-          transport ? 0.54 : 0.39,
+          [x, dept ? 2.5 : 3.3, dept ? back * 5.6 : -2],
+          south ? Math.PI : 0,
+          dept ? 3.6 : 2.8,
         );
+        camera.position.set(x, y + 1.6, dept ? -back * 0.6 : 3.4);
+        controls.target.set(x, y + 1.7, dept ? back * 5 : -2);
       }
-      controls.enabled = false;
     } else {
-      camera.position.copy(orbit.current.angle);
-      camera.zoom = orbit.current.zoom;
-      controls.maxPolarAngle = 1.38;
+      for (const level of [1, 2] as const) storey(level);
+      for (const side of ["West", "East"] as Side[])
+        solid(
+          scene,
+          [side === "West" ? -8.5 : 8.5, RISE / 2 + 1.2, -2.9],
+          [3.1, RISE - 3.6, 1.5],
+          r.closed.includes(side) ? "#c4573b" : "#4f8f84",
+          0.2,
+        );
+      solid(
+        scene,
+        [13.8, RISE / 2 + 0.4, -3.6],
+        [2.8, RISE - 2, 4.4],
+        "#8fa8a0",
+        0.14,
+      );
+      paths.forEach((path, i) => {
+        const color = people[i].color,
+          shift = new T.Vector3((i - 1) * 0.95, 0, (i - 1) * 0.8),
+          wide = i === who ? 0.34 : 0.16;
+        const legs = path.slice(1).map((n, k) => {
+          const points = leg(path[k], n);
+          const lengths = points
+            .slice(1)
+            .map((p, j) => p.distanceTo(points[j]));
+          const total = lengths.reduce((a, b) => a + b, 0);
+          return points.slice(1).map((end, j) => {
+            const mesh = solid(scene, [0, 0, 0], [1, 1, 1], color);
+            mesh.castShadow = false;
+            return {
+              mesh,
+              start: points[j],
+              end,
+              from: lengths.slice(0, j).reduce((a, b) => a + b, 0) / total,
+              size: lengths[j] / total,
+            };
+          });
+        });
+        const body = new T.Group();
+        body.scale.setScalar(i === who ? 1.55 : 1.25);
+        scene.add(body);
+        solid(body, [0, 1.04, 0], [0.72, 0.88, 0.49], color);
+        const limbs = [-1, 1].flatMap((s) => [
+          solid(body, [0.19 * s, 0.32, 0], [0.26, 0.62, 0.28], "#213945"),
+          solid(body, [0.45 * s, 1, 0], [0.18, 0.7, 0.21], color),
+        ]);
+        const ball = (size: number, tone: string, cut = Math.PI) => {
+          const m = new T.Mesh(
+            new T.SphereGeometry(size, 20, 14, 0, Math.PI * 2, 0, cut),
+            new T.MeshStandardMaterial({ color: tone }),
+          );
+          m.position.y = 1.8;
+          m.castShadow = true;
+          body.add(m);
+          return m;
+        };
+        ball(0.42, skin[i]);
+        ball(0.445, hair[i], 1.35);
+        if (i === 1) ball(0.2, hair[i]).position.y = 2.32;
+        if (i === 2) {
+          for (const k of [0, 2]) {
+            limbs[k].position.set(limbs[k].position.x, 0.5, 0.42);
+            limbs[k].rotation.x = 0.35;
+          }
+          solid(body, [0, 0.6, 0.05], [0.8, 0.12, 0.8], "#26343a");
+          solid(body, [0, 1.05, -0.36], [0.8, 0.9, 0.1], "#26343a");
+          for (const s of [-1, 1]) {
+            const wheel = new T.Mesh(
+              new T.TorusGeometry(0.46, 0.07, 8, 24),
+              new T.MeshStandardMaterial({ color: "#26343a" }),
+            );
+            wheel.position.set(0.58 * s, 0.5, -0.08);
+            wheel.rotation.y = Math.PI / 2;
+            body.add(wheel);
+          }
+        }
+        actors.push((now) => {
+          const moving = now < path.length - 1 && now % 1 > 0;
+          let spot = at(path[Math.min(Math.floor(now), path.length - 1)]);
+          legs.forEach((parts, k) => {
+            for (const { mesh, start, end, from, size } of parts) {
+              const t = T.MathUtils.clamp((now - k - from) / size, 0, 1);
+              mesh.visible = t > 0;
+              if (!t) continue;
+              const tip = start.clone().lerp(end, t);
+              const span = tip.clone().sub(start);
+              mesh.position
+                .copy(start)
+                .lerp(tip, 0.5)
+                .add(shift)
+                .add(new T.Vector3(0, 0.09, 0));
+              mesh.scale.set(
+                Math.abs(span.x) + wide,
+                Math.abs(span.y) + 0.08,
+                Math.abs(span.z) + wide,
+              );
+              if (now - k <= 1 && now - k > from) {
+                spot = tip;
+                const dir = end.clone().sub(start);
+                if (Math.abs(dir.y) < 0.1)
+                  body.rotation.y = Math.atan2(dir.x, dir.z);
+              }
+            }
+          });
+          if (!moving) body.rotation.y = 0.28;
+          body.position.copy(spot).add(shift);
+          const swing = moving ? Math.sin(now * Math.PI * 6) * 0.55 : 0;
+          limbs.forEach((limb, k) => {
+            if (i === 2 && k % 2 === 0) return;
+            limb.rotation.x = (k === 0 || k === 3 ? 1 : -1) * swing;
+          });
+          const tag = tags.current?.querySelector<HTMLElement>(
+            `[data-person="${i}"]`,
+          );
+          if (tag) {
+            tag.hidden = now < path.length - 1;
+            heads[i].copy(body.position).add(new T.Vector3(0, 4.1, 0));
+          }
+        });
+      });
+      camera.position.copy(angle.current).add(new T.Vector3(0, RISE / 2, 0));
+      controls.target.set(0, RISE / 2, 0);
       controls.enablePan = false;
       // Leave the wheel and vertical swipes to the page so the model never traps scrolling.
       controls.enableZoom = false;
+      controls.minPolarAngle = 0.7;
+      controls.maxPolarAngle = 1.2;
+      controls.minAzimuthAngle = -0.7;
+      controls.maxAzimuthAngle = 0.7;
       renderer.domElement.style.touchAction = "pan-y";
-      const walker = new T.Group();
-      scene.add(walker);
-      walker.position.copy(p);
-      walker.add(box(0, 1.04, 0, 0.72, 0.88, 0.49, people[who].color));
-      const legs = [-1, 1].map((i) =>
-        box(0.19 * i, 0.32, 0, 0.26, 0.62, 0.28, "#213945"),
-      );
-      const arms = [-1, 1].map((i) =>
-        box(0.45 * i, 1, 0, 0.18, 0.7, 0.21, people[who].color),
-      );
-      walker.add(...legs, ...arms);
-      const head = new T.Mesh(
-        new T.SphereGeometry(0.42),
-        new T.MeshStandardMaterial({
-          color: ["#e0a780", "#c98a66", "#8b5a3c"][who],
-        }),
-      );
-      head.position.set(0, 1.8, 0);
-      walker.add(head);
-      const hair = new T.Mesh(
-        new T.SphereGeometry(0.435, 16, 12, 0, Math.PI * 2, 0, 1.35),
-        new T.MeshStandardMaterial({
-          color: ["#3a2620", "#f4efe2", "#1d1a1a"][who],
-        }),
-      );
-      hair.position.copy(head.position);
-      walker.add(hair);
-      const wheels: T.Mesh[] = [];
-      if (who === 2) {
-        for (const leg of legs) {
-          leg.position.set(leg.position.x, 0.5, 0.42);
-          leg.rotation.x = 0.35;
-        }
-        walker.add(
-          box(0, 0.6, 0.05, 0.8, 0.12, 0.8, "#26343a"),
-          box(0, 1.05, -0.36, 0.8, 0.9, 0.1, "#26343a"),
-        );
-        for (const i of [-1, 1]) {
-          const wheel = new T.Mesh(
-            new T.TorusGeometry(0.46, 0.07, 8, 24),
-            new T.MeshStandardMaterial({ color: "#26343a" }),
-          );
-          wheel.position.set(0.58 * i, 0.5, -0.08);
-          wheel.rotation.y = Math.PI / 2;
-          wheels.push(wheel);
-        }
-        walker.add(...wheels);
-      }
-      const ring = new T.Mesh(
-        new T.RingGeometry(0.72, 0.86, 48),
-        new T.MeshBasicMaterial({
-          color: people[who].color,
-          side: T.DoubleSide,
-        }),
-      );
-      ring.rotation.x = -Math.PI / 2;
-      walker.add(ring);
-      if (
-        next &&
-        rooms[next][1] < 260 === upper &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        const to = point(next),
-          start = performance.now();
-        walker.lookAt(to);
-        const move = (now: number) => {
-          const t = Math.min(1, (now - start) / 880);
-          const swing = Math.sin(t * Math.PI * 6);
-          walker.position.lerpVectors(p, to, t);
-          if (!wheels.length) walker.position.y += Math.abs(swing) * 0.065;
-          for (let i = 0; i < 2; i++) {
-            if (!wheels.length)
-              legs[i].rotation.x = (i ? 1 : -1) * swing * 0.58;
-            arms[i].rotation.x = (i ? -1 : 1) * swing * 0.46;
-          }
-          draw();
-          if (t < 1) frame = requestAnimationFrame(move);
-        };
-        frame = requestAnimationFrame(move);
+    }
+    const heads = paths.map(() => new T.Vector3());
+    controls.update();
+    function draw() {
+      camera.updateMatrixWorld();
+      const w = box.clientWidth,
+        h = box.clientHeight;
+      if (!w || !h) return;
+      renderer!.render(scene, camera);
+      if (stand) return;
+      for (const el of tags.current!.children as Iterable<HTMLElement>) {
+        const p = (
+          el.dataset.person
+            ? heads[Number(el.dataset.person)]
+            : labels[Number(el.dataset.label)].spot
+        )
+          .clone()
+          .project(camera);
+        const half = el.offsetWidth / 2 + 4;
+        const x = T.MathUtils.clamp(((p.x + 1) * w) / 2, half, w - half);
+        el.style.translate = `${x}px ${((1 - p.y) * h) / 2}px`;
       }
     }
-    controls.update();
-    const draw = () => {
-      if (camera instanceof T.OrthographicCamera) {
-        camera.updateMatrixWorld();
-        const w = host.clientWidth,
-          h = host.clientHeight;
-        if (!w || !h) return;
-        const unit = (camera.right - camera.left) / (w * camera.zoom);
-        const px = Math.min(23, Math.max(17, w * 0.032));
-        const occupied: { x: number; y: number; half: number }[] = [];
-        for (const { sprite, base, aspect } of pins) {
-          const ndc = base.clone().project(camera);
-          const half = (px * aspect) / 2;
-          let y = ((1 - ndc.y) * h) / 2;
-          const x = Math.max(
-            half + 4,
-            Math.min(w - half - 4, ((ndc.x + 1) * w) / 2),
-          );
-          sprite.visible = Math.abs(ndc.x) < 1.06 && Math.abs(ndc.y) < 1.06;
-          if (!sprite.visible) continue;
-          y = Math.max(px / 2 + 4, Math.min(y, h - px / 2 - 4));
-          for (
-            let i = 0;
-            i < 10 &&
-            occupied.some(
-              (p) =>
-                Math.abs(p.x - x) < p.half + half + 3 &&
-                Math.abs(p.y - y) < px + 2,
-            );
-            i++
-          ) {
-            y += px + 3;
-            if (y > h - px / 2) y = px / 2 + 4;
-          }
-          occupied.push({ x, y, half });
-          sprite.position
-            .set((x / w) * 2 - 1, 1 - (y / h) * 2, ndc.z)
-            .unproject(camera);
-          sprite.scale.set(unit * px * aspect, unit * px, 1);
-        }
-      }
-      renderer.render(scene, camera);
+    walk.current = (now) => {
+      progress = now;
+      for (const act of actors) act(now);
+      draw();
     };
     const resize = new ResizeObserver(() => {
-      const w = host.clientWidth,
-        h = host.clientHeight;
+      const w = box.clientWidth,
+        h = box.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h);
       if (camera instanceof T.PerspectiveCamera) {
         camera.aspect = w / h;
         camera.fov = T.MathUtils.radToDeg(
-          2 * Math.atan(Math.max(0.59, 0.71 / camera.aspect)),
+          2 * Math.atan(Math.max(0.55, 0.7 / camera.aspect)),
         );
-      } else {
-        const width = Math.max(42, (28 * w) / h);
-        camera.left = -width / 2;
-        camera.right = width / 2;
-        camera.top = (width * h) / w / 2;
-        camera.bottom = -camera.top;
+      } else if (camera instanceof T.OrthographicCamera) {
+        // Fit the whole building, whatever the shape of the window.
+        camera.updateMatrixWorld();
+        const size = new T.Box3();
+        for (const x of [-18, 18])
+          for (const y of [-1, RISE + 3.6])
+            for (const z of [-8, 8])
+              size.expandByPoint(
+                new T.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse),
+              );
+        const mid = size.getCenter(new T.Vector3()),
+          span = size.getSize(new T.Vector3());
+        const half = Math.max(span.x / 2, (span.y / 2) * (w / h)) * 1.03;
+        camera.left = mid.x - half;
+        camera.right = mid.x + half;
+        camera.top = mid.y + (half * h) / w;
+        camera.bottom = mid.y - (half * h) / w;
       }
       camera.updateProjectionMatrix();
       draw();
     });
-    resize.observe(host);
+    resize.observe(box);
     controls.addEventListener("change", draw);
+    walk.current(progress);
     return () => {
-      if (!eye)
-        orbit.current = { angle: camera.position.clone(), zoom: camera.zoom };
-      cancelAnimationFrame(frame);
+      if (!stand)
+        angle.current = camera.position
+          .clone()
+          .sub(new T.Vector3(0, RISE / 2, 0));
       controls.dispose();
       resize.disconnect();
       scene.traverse((o) => {
-        if (o instanceof T.Mesh || o instanceof T.Sprite) {
+        if (o instanceof T.Mesh) {
           o.geometry.dispose();
           o.material.map?.dispose();
           o.material.dispose();
         }
       });
     };
-  }, [signature, r, who, eye, next]);
+  }, [route, closed, to, who, stand]);
+  useEffect(() => {
+    if (!playing) {
+      walk.current(step);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const move = (now: number) => {
+      const t = Math.min(0.999, (now - start) / 900);
+      walk.current(step + Math.max(0, t));
+      frame = requestAnimationFrame(move);
+    };
+    frame = requestAnimationFrame(move);
+    return () => cancelAnimationFrame(frame);
+  }, [route, closed, to, who, stand, step, playing]);
   return (
-    <div
-      className="scene"
-      ref={ref}
-      role="img"
-      aria-label={
-        eye && path[path.length - 1] === "J2"
-          ? "Junction seen at eye level. The sign points to Cancer Centre and Imaging."
-          : people[who].name + " at " + rooms[path[path.length - 1]][2]
-      }
-    />
+    <div className={eye ? "scene eye" : "scene"} ref={host}>
+      <p className="sr">
+        {eye && here === "J2"
+          ? "The junction sign points to Cancer Centre and Imaging."
+          : people
+              .map((p, i) => {
+                const n = paths[i][Math.min(step, paths[i].length - 1)];
+                return `${p.name} is at ${rooms[n][2]}, level ${upper(n) ? 2 : 1}.`;
+              })
+              .join(" ")}
+      </p>
+      <div className="tags" ref={tags} hidden={eye}>
+        {labels.map((l, i) =>
+          l.lift ? (
+            <button
+              key={l.text}
+              data-label={i}
+              className="tag lift"
+              role="switch"
+              aria-checked={!r.closed.includes(l.lift)}
+              aria-label={l.text}
+              title={
+                r.closed.includes(l.lift)
+                  ? "Reopen this lift"
+                  : "Close this lift"
+              }
+              disabled={!toggle}
+              onClick={() => toggle?.(l.lift!)}
+            >
+              {l.text}
+              <i />
+            </button>
+          ) : (
+            <span key={l.text} data-label={i} className={"tag " + l.kind}>
+              {l.text}
+            </span>
+          ),
+        )}
+        {people.map((p, i) => (
+          <b
+            key={p.name}
+            data-person={i}
+            hidden
+            className={
+              "tag person " +
+              (arrived[i] ? "yes" : "no") +
+              (i === who
+                ? " front"
+                : arrived[i] === arrived[who] &&
+                    paths[i].at(-1) === paths[who].at(-1)
+                  ? " together"
+                  : "")
+            }
+          >
+            {i === who && p.name} {arrived[i] ? "✓" : "✕"}
+          </b>
+        ))}
+      </div>
+    </div>
   );
 }

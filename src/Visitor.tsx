@@ -1,17 +1,9 @@
-import { useRef, useState } from "react";
-import { Pause, Volume2 } from "lucide-react";
 import { goal, places, type Revision, type Rule } from "./domain";
-const videos = import.meta.glob("../media/s17.mp4", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-const clip = Object.values(videos)[0] as string | undefined;
 // Display personas for the engine's Returning, First-time and Step-free profiles.
 export const people = [
-  { name: "Sofia", about: "Has been here before", color: "#2b66c4" },
+  { name: "Sofia", about: "Been before", color: "#2b66c4" },
   { name: "Margaret", about: "First visit", color: "#d9501f" },
-  { name: "Daniel", about: "Uses a wheelchair", color: "#87408f" },
+  { name: "Daniel", about: "Wheelchair", color: "#87408f" },
 ];
 const looks = [
   {
@@ -79,45 +71,5 @@ export function Portrait({ who }: { who: number }) {
         <path d="M43 56q5 3 10 0" />
       </g>
     </svg>
-  );
-}
-export default function Visitor({ text, voice }: Quote) {
-  const [failed, fail] = useState(false),
-    [playing, play] = useState(false);
-  const audio = useRef<HTMLAudioElement>(null);
-  if (!voice) return null;
-  return (
-    <div className="visitor" key={voice}>
-      <blockquote>“{text}”</blockquote>
-      {clip && voice === "margaret-oncology" && !failed ? (
-        <video controls playsInline src={clip} onError={() => fail(true)}>
-          <track default kind="captions" src="/s17.vtt" srcLang="en" />
-        </video>
-      ) : (
-        <>
-          <button
-            className="quiet"
-            onClick={() => {
-              const a = audio.current!;
-              if (playing) a.pause();
-              else void a.play().catch(() => play(false));
-            }}
-          >
-            {playing ? <Pause /> : <Volume2 />}
-            {playing
-              ? "Pause"
-              : "Hear " + (voice.startsWith("daniel") ? "Daniel" : "Margaret")}
-          </button>
-          <audio
-            ref={audio}
-            preload="none"
-            src={"/voice/" + voice + ".mp3"}
-            onPlay={() => play(true)}
-            onPause={() => play(false)}
-            onEnded={() => play(false)}
-          />
-        </>
-      )}
-    </div>
   );
 }

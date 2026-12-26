@@ -103,10 +103,7 @@ export default function Speech({
   }
   const { patch, problem } = parse(text, current);
   return (
-    <details>
-      <summary>
-        {client ? "Record team directions" : "Type or use a recording"}
-      </summary>
+    <div className="speech">
       {!client && goal(current) === "oncology" && (
         <button
           onClick={async () => {
@@ -114,7 +111,7 @@ export default function Speech({
             try {
               url(await loadAudio("/reception.wav"));
               times(sample.words);
-              status("Transcribed by AssemblyAI. Select a word to hear it.");
+              status("Transcribed by AssemblyAI. Tap a word to hear it.");
             } catch {
               status("Audio unavailable. The transcript is still available.");
             }
@@ -138,7 +135,7 @@ export default function Speech({
           </button>
         </>
       )}
-      <p role="status">{state}</p>
+      {state && <p role="status">{state}</p>}
       {audio && (
         <audio
           controls
@@ -147,22 +144,28 @@ export default function Speech({
           src={audio}
         />
       )}
-      {words.map((w, i) => (
-        <button
-          className="word"
-          key={i}
-          onClick={() => {
-            const a = player.current!;
-            a.currentTime = w.start / 1000;
-            void a.play().catch((error) => {
-              if (error.name !== "AbortError")
-                status("Audio unavailable. The transcript is still available.");
-            });
-          }}
-        >
-          {w.text}
-        </button>
-      ))}
+      {words.length > 0 && (
+        <p className="words">
+          {words.map((w, i) => (
+            <button
+              className="word"
+              key={i}
+              onClick={() => {
+                const a = player.current!;
+                a.currentTime = w.start / 1000;
+                void a.play().catch((error) => {
+                  if (error.name !== "AbortError")
+                    status(
+                      "Audio unavailable. The transcript is still available.",
+                    );
+                });
+              }}
+            >
+              {w.text}
+            </button>
+          ))}
+        </p>
+      )}
       <textarea
         disabled={state === "Transcribing"}
         aria-label="Directions transcript"
@@ -173,7 +176,9 @@ export default function Speech({
         }}
       />
       {patch ? (
-        <button onClick={() => apply(patch)}>Use these directions</button>
+        <button className="primary" onClick={() => apply(patch)}>
+          Use these directions
+        </button>
       ) : (
         <p className="note" role="status">
           {problem}
@@ -188,6 +193,6 @@ export default function Speech({
       >
         Reset text
       </button>
-    </details>
+    </div>
   );
 }
