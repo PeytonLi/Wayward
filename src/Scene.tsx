@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
+  stops,
+  type Stop,
   goal,
   places,
   rooms,
@@ -51,6 +53,8 @@ type Props = {
   playing: boolean;
   eye: boolean;
   toggle?: (side: Side) => void;
+  /** How many people have scanned the code at a stop. */
+  lost: (at: Stop) => number;
   fallback: () => void;
 };
 type Label = {
@@ -58,9 +62,10 @@ type Label = {
   spot: T.Vector3;
   kind: string;
   lift?: Side;
+  count?: number;
 };
 export default function Scene(props: Props) {
-  const { r, paths, arrived, who, step, playing, eye, toggle, fallback } =
+  const { r, paths, arrived, who, step, playing, eye, toggle, lost, fallback } =
     props;
   const host = useRef<HTMLDivElement>(null),
     gpu = useRef<T.WebGLRenderer | null>(null),
@@ -93,6 +98,12 @@ export default function Scene(props: Props) {
       spot: new T.Vector3(side === "West" ? -8.5 : 8.5, 5.2, -2),
       kind: "lift",
       lift: side,
+    })),
+    ...stops.map((n) => ({
+      text: n,
+      spot: at(n).add(new T.Vector3(0, 0, 1.6)),
+      kind: "lost",
+      count: lost(n),
     })),
   ];
   useEffect(() => {
@@ -626,8 +637,13 @@ export default function Scene(props: Props) {
               <i />
             </button>
           ) : (
-            <span key={l.text} data-label={i} className={"tag " + l.kind}>
-              {l.text}
+            <span
+              key={l.text}
+              data-label={i}
+              className={"tag " + l.kind}
+              hidden={l.count === 0}
+            >
+              {l.count ? `${l.count} lost here` : l.text}
             </span>
           ),
         )}

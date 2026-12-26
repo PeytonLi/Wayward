@@ -2,7 +2,10 @@ import { useRuns } from "./storage";
 import Speech from "./Speech";
 import { report } from "./diagnostics";
 import { clientId } from "./provider";
-import { Portrait, people, quote } from "./Visitor";
+import { Dots, Portrait, people, quote } from "./Visitor";
+import Lost from "./Lost";
+import Codes, { Posters, countAt } from "./Reports";
+import { handout, languages, type Language } from "./handout";
 import Menu from "./Menu";
 import MapView from "./Map";
 import "@fontsource-variable/atkinson-hyperlegible-next";
@@ -12,11 +15,14 @@ import {
   Check,
   Ellipsis,
   Eye,
+  Files,
   Link,
+  Map as MapIcon,
   Mic,
   Pause,
   Play,
   Printer,
+  QrCode,
   RotateCcw,
   Undo2,
   Users,
@@ -51,6 +57,8 @@ import {
 } from "./domain";
 import "./style.css";
 const Review = lazy(() => import("./Review"));
+const Batch = lazy(() => import("./Batch"));
+const PlanPage = lazy(() => import("./Building"));
 const Scene = lazy(() => import("./Scene"));
 const everywhere = Object.keys(places) as Place[];
 // Lines with a recorded voice. Any other wording stays text only.
@@ -109,32 +117,38 @@ function lineAt(path: Node[], i: number, count: number) {
   return path.slice(0, i + 1).includes("J2") ? 2 : 1;
 }
 /** What a patient takes home. Only appears on paper. */
-function Sheet({ r, path }: { r: Revision; path: Node[] }) {
-  const { name, sign } = places[goal(r)];
+function Sheet({
+  r,
+  path,
+  lang,
+}: {
+  r: Revision;
+  path: Node[];
+  lang: Language;
+}) {
+  const { title, called, lines, help } = handout(r, lang);
   return (
-    <article className="sheet">
+    <article className="sheet" lang={lang}>
       <p>Linden Hospital</p>
-      <h1>How to get to {name}</h1>
-      {name !== sign && (
-        <p>
-          The signs call it <b>{sign}</b>.
-        </p>
-      )}
+      <h1>{title}</h1>
+      {called && <p>{called}</p>}
       <ol>
-        {script(r).map((line) => (
+        {lines.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ol>
       <MapView path={path} r={r} color="#005c42" />
-      <p>
-        Lost? Any member of staff can help. Step-free all the way.
-        {r.closed.length > 0 &&
-          ` Avoids the ${r.closed.join(" and ")} Lift, which is out of order.`}
-      </p>
+      <p>{help}</p>
       <small>Fictional hospital. Tested with Wayward.</small>
     </article>
   );
 }
+const titles = {
+  speech: "Use a recording",
+  batch: "Test many letters",
+  codes: "“I’m lost” codes",
+  review: "Team review",
+};
 function hush() {
   document.querySelectorAll("audio").forEach((a) => a.pause());
 }
@@ -149,6 +163,8 @@ function useVoice() {
   function say(id: string, clips: string[]) {
     hush();
     if (speaking === id) return stop();
+    // A clip with no sound files is a video that plays itself.
+    if (!clips.length) return set(id);
     const a = audio.current!;
     let next = 0;
     a.onended = () => {
@@ -168,14 +184,15 @@ function App() {
       ? presets[code as keyof typeof presets]
       : fromLink(location.hash),
   );
-  const { history, latest, add, reset, status } = useRuns(sample);
+  const { history, latest, reports, add, reset, status } = useRuns(sample);
   const [step, seek] = useState(calm ? END : 0),
     [playing, play] = useState(!calm),
     [selected, select] = useState(1),
     [eye, look] = useState(false),
     [flat, flatten] = useState(false),
     [more, open] = useState(false),
-    [panel, show] = useState<"" | "speech" | "review">(""),
+    [panel, show] = useState<keyof typeof titles | "">(""),
+    [lang, speak] = useState<Language>("en"),
     [copied, copy] = useState(false);
   const { speaking, say, stop, player } = useVoice();
   const dialog = useRef<HTMLDialogElement>(null),
@@ -190,6 +207,7 @@ function App() {
     visitor = results[selected],
     person = people[selected],
     voice = quote(visitor.rule, selected, r),
+    talk = voice.clip ? "clip" : "quote",
     why = outcome(visitor, r, selected)[1],
     before = history
       .slice(0, -1)
@@ -264,6 +282,10 @@ function App() {
       if (failed >= 0) select(failed);
     }
     restart();
+  }
+  function see(revision: Revision) {
+    show("");
+    test(revision);
   }
   const change = (update: Partial<Revision>) => test({ ...r, ...update });
   function flip(side: Side) {
@@ -375,6 +397,15 @@ function App() {
                   <button onClick={() => show("speech")}>
                     <Mic /> Use a recording
                   </button>
+                  <button onClick={() => show("batch")}>
+                    <Files /> Test many letters
+                  </button>
+                  <button onClick={() => show("codes")}>
+                    <QrCode /> “I’m lost” codes
+                  </button>
+                  <a className="button" href="/plan">
+                    <MapIcon /> Your own building
+                  </a>
                   <button onClick={share}>
                     <Link /> Copy link
                   </button>
@@ -414,17 +445,7 @@ function App() {
                     options={board.map((x) => ({
                       value: x.to,
                       label: places[x.to].name,
-                      extra: (
-                        <span
-                          className="dots"
-                          role="img"
-                          aria-label={arrivals(x.results) + " of 3 arrive"}
-                        >
-                          {x.results.map((y, i) => (
-                            <i key={i} className={y.arrived ? "yes" : "no"} />
-                          ))}
-                        </span>
-                      ),
+                      extra: <Dots results={x.results} />,
                     }))}
                     pick={(v) => test(board.find((x) => x.to === v)!.r)}
                     footer={(close) =>
@@ -480,6 +501,7 @@ function App() {
                     playing={playing}
                     eye={eye}
                     toggle={sample ? undefined : flip}
+                    lost={(at) => countAt(reports, at)}
                     fallback={() => {
                       report("scene-unavailable");
                       flatten(true);
@@ -581,18 +603,30 @@ function App() {
                 </button>
               ))}
             </div>
+            {voice.clip && speaking === "clip" && (
+              <video
+                className="clip"
+                src={`/voice/${voice.voice}.mp4`}
+                autoPlay
+                playsInline
+                onEnded={stop}
+                onError={stop}
+              />
+            )}
             {voice.voice ? (
               <blockquote>
                 “{voice.text}”
                 <button
                   className="icon"
                   aria-label={
-                    speaking === "quote" ? "Stop" : "Hear " + person.name
+                    speaking === talk ? "Stop" : "Hear " + person.name
                   }
                   title={"Hear " + person.name}
-                  onClick={() => say("quote", [`/voice/${voice.voice}.mp3`])}
+                  onClick={() =>
+                    say(talk, voice.clip ? [] : [`/voice/${voice.voice}.mp3`])
+                  }
                 >
-                  {speaking === "quote" ? <Pause /> : <Volume2 />}
+                  {speaking === talk ? <Pause /> : <Volume2 />}
                 </button>
               </blockquote>
             ) : (
@@ -616,6 +650,23 @@ function App() {
                 </button>
               )
             )}
+            {score === 3 && (
+              <p className="hint">
+                Printed in{" "}
+                <Menu
+                  look="word"
+                  label="Language"
+                  value={lang}
+                  options={Object.entries(languages).map(([value, t]) => ({
+                    value,
+                    label: t.label,
+                  }))}
+                  pick={(v) => speak(v as Language)}
+                />
+                {lang !== "en" &&
+                  " Ask a translator to check it before patients see it."}
+              </p>
+            )}
             {!sample && score === 3 && !r.closed.length && (
               <p className="hint">Now try switching off a lift.</p>
             )}
@@ -635,7 +686,7 @@ function App() {
       <dialog
         ref={dialog}
         onClose={() => show("")}
-        aria-label={panel === "review" ? "Team review" : "Use a recording"}
+        aria-label={panel ? titles[panel] : undefined}
         onClick={(e) => e.target === dialog.current && show("")}
       >
         {panel && (
@@ -647,9 +698,9 @@ function App() {
             >
               <X />
             </button>
-            {panel === "speech" ? (
-              <>
-                <h2>Use a recording</h2>
+            <h2>{titles[panel]}</h2>
+            <Suspense fallback={<p>One moment…</p>}>
+              {panel === "speech" ? (
                 <Speech
                   current={r}
                   apply={(update) => {
@@ -657,26 +708,34 @@ function App() {
                     change(update);
                   }}
                 />
-              </>
-            ) : (
-              <>
-                <h2>Team review</h2>
-                <Suspense fallback={<p>Checking sign-in…</p>}>
-                  <Review
-                    revision={r}
-                    load={(revision) => {
-                      show("");
-                      test(revision);
-                    }}
-                  />
-                </Suspense>
-              </>
-            )}
+              ) : panel === "codes" ? (
+                <Codes reports={reports} />
+              ) : panel === "batch" ? (
+                <Batch closed={r.closed} open={see} />
+              ) : (
+                <Review revision={r} load={see} />
+              )}
+            </Suspense>
           </div>
         )}
       </dialog>
-      {score === 3 && <Sheet r={r} path={results[2].path} />}
+      {panel === "codes" && reports ? (
+        <Posters reports={reports} />
+      ) : (
+        score === 3 && <Sheet r={r} path={results[2].path} lang={lang} />
+      )}
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const page = location.pathname.replace(/\/$/, "");
+createRoot(document.getElementById("root")!).render(
+  page === "/lost" ? (
+    <Lost />
+  ) : page === "/plan" ? (
+    <Suspense>
+      <PlanPage />
+    </Suspense>
+  ) : (
+    <App />
+  ),
+);

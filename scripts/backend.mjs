@@ -46,6 +46,18 @@ await assert.rejects(
     : /Reviewer permission required/,
 );
 console.log("Guest cannot access organization reviews");
+const { board } = await db.query(api.reports.list, { key });
+const report = { board, at: "J2", to: "oncology", why: "name" };
+await db.mutation(api.reports.send, report);
+assert.deepEqual((await db.query(api.reports.list, { key })).rows, [
+  { at: "J2", to: "oncology", why: "name" },
+]);
+const other = await db.query(api.reports.list, { key: crypto.randomUUID() });
+assert.deepEqual(other.rows, []);
+for (const bad of [{ board: key }, { at: "oncology" }, { at: "nowhere" }])
+  await assert.rejects(db.mutation(api.reports.send, { ...report, ...bad }));
+await assert.rejects(db.query(api.reports.list, { key: board }));
+console.log("Lost reports reach only the workspace that printed the code");
 await assert.rejects(
   db.action(api.speech.record, { audio: new ArrayBuffer(1) }),
   /Reviewer permission required|Server Error/,

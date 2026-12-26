@@ -1,6 +1,7 @@
 import { ConvexClient } from "convex/browser";
 import { report } from "./diagnostics";
 import { api } from "../convex/_generated/api";
+import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { useEffect, useState } from "react";
 import { run, A, type Revision } from "./domain";
 const url = import.meta.env.VITE_CONVEX_URL;
@@ -26,10 +27,28 @@ function read(key: string): Entry[] {
     (r: { expires: number }) => r.expires > Date.now(),
   );
 }
+export const send = (
+  args: FunctionArgs<typeof api.reports.send>,
+): Promise<unknown> =>
+  client ? client.mutation(api.reports.send, args) : Promise.reject();
+type Reports = FunctionReturnType<typeof api.reports.list>;
+/** What people who scanned a printed code have said, as it arrives. */
+function useReports(key: string, off: boolean) {
+  const [reports, set] = useState<Reports>();
+  useEffect(() => {
+    if (off || !client) return;
+    set(undefined);
+    return client.onUpdate(api.reports.list, { key }, set, () =>
+      report("sync-failure"),
+    );
+  }, [key]);
+  return reports;
+}
 export function useRuns(sample?: Revision) {
   const [key, setKey] = useState(guest),
     [rows, set] = useState(() => read(key)),
-    [status, label] = useState("Local");
+    [status, label] = useState(client ? "Connecting" : "Local");
+  const reports = useReports(key, !!sample);
   useEffect(() => {
     if (sample) return;
     const sync = (event: StorageEvent) => {
@@ -76,6 +95,11 @@ export function useRuns(sample?: Revision) {
         void client
           .mutation(api.runs.append, { key, id: e.id, revision: e.revision })
           .catch(() => label("Local"));
+    // Say so only once it's clear there is no connection.
+    const wait = setTimeout(
+      () => label((s) => (s === "Connecting" ? "Local" : s)),
+      6000,
+    );
     const expiry = setInterval(() => {
       if (localStorage.getItem(session) !== key) return;
       const valid = read(key);
@@ -84,6 +108,7 @@ export function useRuns(sample?: Revision) {
     }, 60000);
     return () => {
       clearInterval(expiry);
+      clearTimeout(wait);
       stop?.();
       window.removeEventListener("storage", sync);
     };
@@ -118,6 +143,7 @@ export function useRuns(sample?: Revision) {
       sample || !rows.length
         ? undefined
         : (JSON.parse(rows.at(-1)!.results) as ReturnType<typeof run>),
+    reports,
     add,
     reset,
     status: sample ? "Read-only" : status,

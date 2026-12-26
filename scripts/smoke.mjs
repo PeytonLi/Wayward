@@ -38,6 +38,11 @@ async function journey() {
   await score(p, 1);
   assert.equal(await p.locator(".tag.person:not([hidden])").count(), 3);
   assert.match(await p.locator(".told .wrong").innerText(), /Follow signs for/);
+  await press(p, "Hear Margaret");
+  await p.waitForFunction(
+    () => document.querySelector("video.clip")?.currentTime > 0.2,
+  );
+  await press(p, "Stop");
   await press(p, "Margaret’s view");
   await p.getByText("The junction sign points to Cancer Centre").waitFor();
   await press(p, "Whole building");
@@ -154,6 +159,96 @@ async function phone() {
       ),
   );
 }
+async function letters() {
+  const p = await open(await visit({ reducedMotion: "reduce" }));
+  await more(p, "Test many letters");
+  await p.getByText("0 of 5 work for everyone").waitFor();
+  await press(p, "Fix 5 letters");
+  await p.getByText("5 of 5 work for everyone").waitFor();
+  await p.locator("dialog input[type=file]").setInputFiles({
+    name: "letters.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      'Department,Directions\nRheumatology,Go east\nCardiology,"At reception go west. Take West Lift to level 2. Follow signs for Cardiology."',
+    ),
+  });
+  await p.getByText("1 of 2 work for everyone").waitFor();
+  await p.getByText("no department with this name").waitFor();
+  const saved = p.waitForEvent("download");
+  await press(p, "Save");
+  assert.equal((await saved).suggestedFilename(), "directions.csv");
+  await press(p, "See why");
+  await score(p, 3);
+  // The handout changes language. The names on the signs don't.
+  await p.getByRole("button", { name: /^Language/ }).click();
+  await p.getByRole("option", { name: "Español" }).click();
+  await p.getByText("Ask a translator").waitFor();
+  assert.match(
+    await p.locator(".sheet").textContent(),
+    /Siga los letreros que dicen Cardiology/,
+  );
+}
+async function codes() {
+  const p = await open(await visit({ reducedMotion: "reduce" }));
+  await more(p, "“I’m lost” codes");
+  const url = await p
+    .getByRole("link", { name: "Open the page for Junction" })
+    .getAttribute("href");
+  // The code must not carry the key that can read this workspace.
+  const key = await p.evaluate(() => localStorage.getItem("wayward.guest.1"));
+  assert.ok(key && !url.includes(key));
+  assert.equal(await p.locator(".posters article").count(), 5);
+  await press(p, "Close");
+  const scan = await open(
+    await visit({ viewport: { width: 360, height: 740 } }),
+    new URL(url).pathname + new URL(url).hash,
+  );
+  await press(scan, "Oncology");
+  await press(scan, "I can’t see that name on a sign");
+  await scan.getByRole("heading", { name: "Thank you" }).waitFor();
+  // The pin arrives on the model without a reload.
+  await p.getByText("1 lost here").waitFor();
+  const bad = await open(await visit({}), "/lost#J2-nope");
+  await bad.getByText("This code isn’t working").waitFor();
+}
+async function building() {
+  const context = await visit({ reducedMotion: "reduce" });
+  let p = await open(context, "/plan");
+  await score(p, 1);
+  await press(p, "Fix the directions");
+  await score(p, 3);
+  await p.getByRole("switch", { name: "Garden Lift" }).click();
+  await p.getByText("no step-free way there").waitFor();
+  // A new building: upload a plan, then tap an entrance, a turn and a department.
+  await press(p, "Edit the building");
+  const buffer = await p.screenshot({
+    clip: { x: 0, y: 0, width: 400, height: 200 },
+  });
+  await p
+    .locator("input[type=file]")
+    .last()
+    .setInputFiles({ name: "plan.png", mimeType: "image/png", buffer });
+  const level = p.getByRole("group", { name: "Level 1" });
+  await level.locator("image").waitFor();
+  const tap = async (x, y) => {
+    const { width, height } = await level.boundingBox();
+    await level.click({ position: { x: width * x, y: height * y } });
+  };
+  await tap(0.1, 0.5);
+  await press(p, "Turn");
+  await tap(0.5, 0.5);
+  await press(p, "Department");
+  await tap(0.8, 0.3);
+  await p.getByLabel("Name in the letter").fill("X-ray");
+  await p.getByLabel("Name on the sign").fill("Radiography");
+  await press(p, "Done");
+  await score(p, 1);
+  await p.close();
+  p = await open(context, "/plan");
+  await p.getByRole("button", { name: "Department: X-ray" }).waitFor();
+  await press(p, "Fix the directions");
+  await score(p, 3);
+}
 async function phoneWithout3d() {
   const context = await visit({ viewport: { width: 320, height: 700 } });
   await context.addInitScript(() => {
@@ -174,6 +269,9 @@ try {
     journey(),
     recording(),
     links(),
+    letters(),
+    codes(),
+    building(),
     phone(),
     phoneWithout3d(),
   ]);

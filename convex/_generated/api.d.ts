@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as reports from "../reports.js";
 import type * as reviews from "../reviews.js";
 import type * as runs from "../runs.js";
 import type * as speech from "../speech.js";
@@ -19,6 +20,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  reports: typeof reports;
   reviews: typeof reviews;
   runs: typeof runs;
   speech: typeof speech;

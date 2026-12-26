@@ -1,4 +1,14 @@
-import { goal, script, type Revision, type Side } from "./domain";
+import {
+  examples,
+  goal,
+  places,
+  repair,
+  run,
+  script,
+  type Place,
+  type Revision,
+  type Side,
+} from "./domain";
 type Reading =
   | { patch: Partial<Revision>; problem?: undefined }
   | { patch?: undefined; problem: string };
@@ -65,3 +75,49 @@ export function parse(text: string, current: Revision): Reading {
     };
   return { patch };
 }
+export type Letter = {
+  name: string;
+  revision?: Revision;
+  results?: ReturnType<typeof run>;
+  fix?: Revision | null;
+  problem?: string;
+};
+const bare = (s: string) =>
+  s.trim().replace(/^"|"$/g, "").replaceAll('""', '"').trim();
+/** One letter per line: the department, then its directions. */
+export function readLetters(text: string, closed: Side[]): Letter[] {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (/^"?department"?\s*[,:\t]/i.test(lines[0] ?? "")) lines.shift();
+  return lines.slice(0, 200).map((line) => {
+    const cut = line.search(/[,:\t]/);
+    if (cut < 0)
+      return {
+        name: line.trim().slice(0, 40),
+        problem: "Put a comma between the department and its directions.",
+      };
+    const name = bare(line.slice(0, cut)),
+      to = (Object.keys(places) as Place[]).find((p) =>
+        [places[p].name, places[p].sign].some(
+          (n) => n.toLowerCase() === name.toLowerCase(),
+        ),
+      );
+    if (!to)
+      return {
+        name: name.slice(0, 40),
+        problem: "Linden Hospital has no department with this name.",
+      };
+    const base = { ...examples(to).A, closed },
+      { patch, problem } = parse(bare(line.slice(cut + 1)), base);
+    if (!patch) return { name: places[to].name, problem };
+    const revision = { ...base, ...patch };
+    return {
+      name: places[to].name,
+      revision,
+      results: run(revision),
+      fix: repair(revision),
+    };
+  });
+}
+/** Letters as a spreadsheet row each. */
+export const writeLetter = (r: Revision) =>
+  `${places[goal(r)].name},"${script(r).join(" ").replaceAll('"', '""')}"`;

@@ -22,7 +22,18 @@ const looks = [
     tone: "#1d1a1a",
   },
 ];
-type Quote = { text?: string; voice?: string };
+/** Who arrives, as three dots. */
+export function Dots({ results }: { results: { arrived: boolean }[] }) {
+  const n = results.filter((x) => x.arrived).length;
+  return (
+    <span className="dots" role="img" aria-label={n + " of 3 arrive"}>
+      {results.map((x, i) => (
+        <i key={i} className={x.arrived ? "yes" : "no"} />
+      ))}
+    </span>
+  );
+}
+type Quote = { text?: string; voice?: string; clip?: boolean };
 /** What this visitor would say, where a recording of it exists. */
 export function quote(rule: Rule, who: number, r: Revision): Quote {
   const to = goal(r),
@@ -31,6 +42,7 @@ export function quote(rule: Rule, who: number, r: Revision): Quote {
     return {
       text: "My letter says Oncology. The sign says Cancer Centre. Am I in the right place?",
       voice: "margaret-oncology",
+      clip: true,
     };
   if (who === 1 && rule === "NAME" && named && to === "imaging")
     return {

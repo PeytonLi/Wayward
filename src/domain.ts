@@ -44,13 +44,18 @@ const posted: Partial<Record<Node, Place[]>> = {
   west: ["pharmacy"],
 };
 // Departments signed beside a lift rather than at the junction.
-const beside: Partial<Record<Place, Side>> = {
+export const beside: Partial<Record<Place, Side>> = {
   cardiology: "West",
   outpatients: "East",
 };
 export function signsAt(n: Node) {
   return (posted[n] ?? []).map((p) => places[p].sign);
 }
+/** Where a printed code can go, and what to call each spot. */
+export const stops = ["J2", "W", "E", "west", "east"] as const;
+export type Stop = (typeof stops)[number];
+export const spot = (n: Node) =>
+  rooms[n][2] + ", level " + (rooms[n][1] > 260 ? 1 : 2);
 export function same(a: Revision, b: Revision) {
   return (
     goal(a) === goal(b) &&
