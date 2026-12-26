@@ -1,0 +1,73 @@
+1
+00:00:00,600 --> 00:00:06,200
+At reception, go east. Take the stairs to level two.
+Continue to the junction, and follow signs for Oncology.
+
+2
+00:00:07,000 --> 00:00:08,900
+Easy. If you already know the way.
+
+3
+00:00:09,500 --> 00:00:11,190
+This is Margaret. It's her first visit.
+
+4
+00:00:12,300 --> 00:00:16,270
+Her letter says Oncology, but the sign says Cancer Centre.
+So she stops.
+
+5
+00:00:16,900 --> 00:00:25,200
+Margaret: My letter says Oncology. The sign says Cancer Centre.
+Am I in the right place?
+
+6
+00:00:25,900 --> 00:00:29,600
+I built Wayward to catch that before a real person gets lost.
+
+7
+00:00:30,000 --> 00:00:34,910
+You give it your directions, and three simulated visitors
+follow them, word for word.
+
+8
+00:00:35,600 --> 00:00:42,050
+Sofia has been here before, so she makes it. Margaret gets lost
+at the junction. And Daniel uses a wheelchair, so the stairs stop him.
+
+9
+00:00:42,800 --> 00:00:47,070
+Wayward points to the exact line that failed,
+and suggests a fix it has already tested.
+
+10
+00:00:47,700 --> 00:00:49,760
+Apply it, and all three arrive.
+
+11
+00:00:52,300 --> 00:00:54,580
+But buildings change. If the east lift breaks,
+
+12
+00:00:54,900 --> 00:00:56,800
+those same directions fail everyone.
+
+13
+00:00:57,900 --> 00:01:00,080
+Reroute them west, and everyone gets there again.
+
+14
+00:01:03,000 --> 00:01:09,310
+You can start from a recording, too. AssemblyAI times every word,
+so you can click one, and hear exactly what was said.
+
+15
+00:01:11,600 --> 00:01:20,470
+Convex runs the simulation, syncs every test live, and hosts the site.
+WorkOS signs in the review team. And Sentry reports errors,
+with people's words stripped out.
+
+16
+00:01:21,400 --> 00:01:27,060
+The people who write directions already know the way.
+Wayward shows you where they fail, for everyone who doesn't.

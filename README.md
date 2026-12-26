@@ -47,4 +47,4 @@ The 3D scene shows one floor per step. Drag to rotate. Eye level uses authored v
 - `node scripts/backend.mjs` checks a running local Convex backend on port 3210.
 - `node scripts/smoke.mjs` runs headless Chrome against port 5173. Requires Chrome installed and both local services running.
 
-The hospital geometry is authored in this repository. Sample voice clips were generated with Windows speech synthesis using scripts/sample.ps1. See [requirements](PRD.md) and [delivery plan](IMPLEMENTATION.md).
+The hospital geometry is authored in this repository. Reception's voice clips were generated with Windows speech synthesis using scripts/sample.ps1, and Margaret's voice with ElevenLabs. The demo video source is in video/. See [requirements](PRD.md) and [delivery plan](IMPLEMENTATION.md).
