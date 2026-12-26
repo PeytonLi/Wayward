@@ -95,7 +95,7 @@ body {{ margin: 0; background: #005c42; }}
 <div id="s-end" class="scene green title" style="opacity:1"><div id="end">{mark}<h1>Wayward</h1><p>Find where your directions fail before a visitor does.</p><div id="links"><div>exciting-oriole-49.convex.site</div><div>github.com/PeytonLi/Wayward</div></div></div></div>
 {audio}
 <audio id="a-margaret" src="assets/margaret-cut.wav" data-start="16.9" data-duration="8.3" data-track-index="11" data-volume="1.1"></audio>
-<audio id="a-word" src="assets/reception.wav" data-start="69.45" data-media-start="7.7" data-duration="1.5" data-track-index="11" data-volume="0.9"></audio>
+<audio id="a-word" src="assets/reception.wav" data-start="69.45" data-media-start="6.1" data-duration="1.1" data-track-index="11" data-volume="0.9"></audio>
 <audio id="a-music" src="assets/music.mp3" data-start="0" data-duration="{END}" data-track-index="12" data-volume="0.13" data-fade-in="1" data-fade-out="3"></audio>
 </div>
 <script>

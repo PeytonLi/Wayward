@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
+import sample from "../src/sample.json" with { type: "json" };
 const browser = await chromium.launch({
   channel: "chrome",
   args: ["--enable-unsafe-swiftshader"],
@@ -103,8 +104,9 @@ try {
   await click("Try a sample recording");
   await p.locator(".word").last().click();
   await p.waitForFunction(
-    () =>
-      document.querySelector("#directions details audio")?.currentTime > 7.7,
+    (start) =>
+      document.querySelector("#directions details audio")?.currentTime > start,
+    sample.words.at(-1).start / 1000,
   );
   await p.locator("#directions details audio").evaluate((a) => a.pause());
   await p.getByText("Use these directions").waitFor();
