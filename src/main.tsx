@@ -2,7 +2,7 @@ import { useRuns } from "./storage";
 import Speech from "./Speech";
 import { report } from "./diagnostics";
 import { clientId } from "./provider";
-import Visitor, { Portrait, people } from "./Visitor";
+import Visitor, { Portrait, people, quote } from "./Visitor";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import {
   Play,
@@ -17,6 +17,7 @@ import {
   Check,
   X,
   Link,
+  Printer,
   TriangleAlert,
 } from "lucide-react";
 import {
@@ -33,11 +34,16 @@ import {
   edges,
   run,
   script,
-  A,
-  B,
+  examples,
+  fromLink,
+  goal,
+  places,
   presets,
-  profiles,
-  simulate,
+  repair,
+  same,
+  signsAt,
+  toLink,
+  type Place,
   type Revision,
   type Node,
   type Side,
@@ -120,13 +126,33 @@ function MapView({
     </svg>
   );
 }
-const labels = [
-  "Original directions",
-  "Clearer directions",
-  "East Lift breaks",
-  "Reroute west",
-  "Both lifts break",
-];
+/** Example situations as tabs, leaving out any that repeat for this destination. */
+function situations(to: Place) {
+  const { A, B, C, D, E } = examples(to);
+  const tabs: [string, Revision][] = [
+    ["Original directions", A],
+    ["Clearer directions", B],
+    [C.closed[0] + " Lift breaks", C],
+    ["Reroute " + D.side.toLowerCase(), D],
+    ["Both lifts break", E],
+  ];
+  return tabs.filter(([, r], i) => tabs.findIndex(([, x]) => same(x, r)) === i);
+}
+const everywhere = Object.keys(places) as Place[];
+// Lines with a recorded voice. Any other wording stays text only.
+const voiced = new Set(
+  everywhere.flatMap((to) =>
+    Object.values(examples(to)).flatMap((r) =>
+      [r, { ...r, sign: places[to].name }].flatMap(script),
+    ),
+  ),
+);
+const clipFor = (line: string) =>
+  "/voice/" + line.toLowerCase().replace(".", "").replaceAll(" ", "-") + ".mp3";
+function way(r: Revision) {
+  if (goal(r) === "pharmacy") return r.side + " corridor";
+  return r.transport === "Stairs" ? "Stairs" : r.side + " Lift";
+}
 const modes = [
   { label: "Model", icon: Box },
   { label: "Eye level", icon: Eye },
@@ -139,33 +165,36 @@ function goTo(id: string) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "start" });
 }
-function same(a: Revision, b: Revision) {
-  return (
-    a.alias === b.alias &&
-    a.transport === b.transport &&
-    a.side === b.side &&
-    a.sign === b.sign &&
-    [...a.closed].sort().join() === [...b.closed].sort().join()
-  );
-}
 const arrivals = (results: Result[]) => results.filter((x) => x.arrived).length;
 function outcome(x: Result, r: Revision, who: number) {
-  const { name } = people[who];
+  const { name } = people[who],
+    place = places[goal(r)],
+    end = rooms[x.path[x.path.length - 1]][2],
+    sign = r.sign.trim();
   switch (x.rule) {
     case "ARRIVED":
       return {
         short: "Arrived",
-        title: name + " found Oncology",
+        title: name + " found " + place.name,
         why:
-          !r.alias && who === 0 && r.sign.toLowerCase().trim() === "oncology"
-            ? "Sofia already knows that Oncology and the Cancer Centre are the same place."
+          !r.alias &&
+          who === 0 &&
+          place.name !== place.sign &&
+          sign.toLowerCase() === place.name.toLowerCase()
+            ? `Sofia already knows that ${place.name} is signed as ${place.sign}.`
             : "Every direction matched what " + name + " saw on the way.",
       };
     case "NAME":
       return {
-        short: "Lost at the junction",
+        short: "Lost at the " + (x.path.at(-1) === "J2" ? "junction" : end),
         title: name + " can’t find the sign",
-        why: `The directions say “${r.sign.trim()}”. The sign says “Cancer Centre”.`,
+        why: `The directions say “${sign}”. The sign says “${place.sign}”.`,
+      };
+    case "CORRIDOR":
+      return {
+        short: "Wrong corridor",
+        title: name + " is in the wrong corridor",
+        why: `${place.name} is signed from the west corridor. Nothing in the east corridor mentions it.`,
       };
     case "STEPS":
       return {
@@ -181,9 +210,9 @@ function outcome(x: Result, r: Revision, who: number) {
       };
     case "WRONG":
       return {
-        short: "Ended up in Imaging",
+        short: "Ended up in " + end,
         title: name + " is in the wrong clinic",
-        why: "The signs in these directions lead to Imaging.",
+        why: `The signs in these directions lead to ${end}.`,
       };
     default:
       return {
@@ -192,6 +221,33 @@ function outcome(x: Result, r: Revision, who: number) {
         why: x.reason,
       };
   }
+}
+/** What a patient takes home. Only appears on paper. */
+function Sheet({ r, path }: { r: Revision; path: Node[] }) {
+  const { name, sign } = places[goal(r)];
+  return (
+    <article className="sheet">
+      <p>Linden Hospital</p>
+      <h1>How to get to {name}</h1>
+      {name !== sign && (
+        <p>
+          The signs call it <b>{sign}</b>.
+        </p>
+      )}
+      <ol>
+        {script(r).map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ol>
+      <MapView path={path} r={r} color="#005c42" />
+      <p>
+        Lost? Any member of staff can help. Step-free all the way.
+        {r.closed.length > 0 &&
+          ` Avoids the ${r.closed.join(" and ")} Lift, which is out of order.`}
+      </p>
+      <small>Fictional hospital. Tested with Wayward.</small>
+    </article>
+  );
 }
 function playLine(i: number) {
   document.querySelectorAll("audio").forEach((a) => a.pause());
@@ -203,14 +259,16 @@ function playLine(i: number) {
 }
 function App() {
   const code = new URLSearchParams(location.search).get("sample") || "";
-  const sample = Object.hasOwn(presets, code)
-    ? presets[code as keyof typeof presets]
-    : undefined;
+  const [sample] = useState(() =>
+    Object.hasOwn(presets, code)
+      ? presets[code as keyof typeof presets]
+      : fromLink(location.hash),
+  );
   const { history, latest, add, reset, status } = useRuns(sample);
   const [view, show] = useState("Model"),
     [playing, play] = useState(!calm),
     [step, seek] = useState(calm ? 100 : 0),
-    [compare, pick] = useState(-1);
+    [compare, pick] = useState(0);
   const [edits, set] = useState<Revision | null>(null),
     [selected, select] = useState(1),
     [before, toggle] = useState(false),
@@ -218,10 +276,13 @@ function App() {
   const r = history[history.length - 1],
     draft = edits ?? r,
     results = latest ?? run(r),
-    baseline =
-      history[
-        Math.min(compare < 0 ? history.length - 2 : compare, history.length - 2)
-      ],
+    to = goal(r),
+    place = places[to],
+    earlier = history
+      .slice(0, -1)
+      .filter((h) => goal(h) === to && !same(h, r))
+      .reverse(),
+    baseline = earlier[compare] ?? earlier[0],
     prev = baseline ? run(baseline) : null,
     past = before && !!prev;
   const shown = past ? baseline : r,
@@ -243,26 +304,34 @@ function App() {
     return () => clearTimeout(timer);
   }, [step, playing, last]);
   useEffect(() => {
+    // A link opened in this tab changes only the fragment, so load it afresh.
+    const open = () => fromLink(location.hash) && location.reload();
+    addEventListener("hashchange", open);
+    return () => removeEventListener("hashchange", open);
+  }, []);
+  useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => copy(false), 2000);
     return () => clearTimeout(timer);
   }, [copied]);
   const dirty = !same(r, draft);
-  const repair: Revision = {
-    ...B,
-    closed: r.closed,
-    side: r.closed.includes("East") ? "West" : "East",
-  };
-  const canRepair = run(repair).every((x) => x.arrived);
-  const share = Object.entries(presets).find(([, v]) => same(v, r))?.[0];
-  const pharmacy = profiles.filter((p) => simulate(r, p, true).arrived).length;
+  const fix = repair(r),
+    tabs = situations(sample ? "oncology" : to);
+  // The latest directions for each destination, checked against today's lifts.
+  const board = everywhere.map((p) => {
+    const saved = history.filter((h) => goal(h) === p).at(-1) ?? examples(p).A,
+      today = { ...saved, closed: r.closed };
+    return { to: p, r: today, count: arrivals(run(today)), fix: repair(today) };
+  });
+  const fixable = board.filter((x) => x.count < 3 && x.fix);
   function restart() {
     seek(calm ? 100 : 0);
     play(!calm);
   }
-  function test(next: Revision) {
+  function test(next: Revision, always = false) {
     set(null);
-    add(next);
+    if (always || !same(next, r)) add(next);
+    pick(0);
     toggle(false);
     const outcomes = run(next);
     // Stay with the current visitor unless someone else is the one who fails.
@@ -273,10 +342,17 @@ function App() {
     restart();
     if (matchMedia("(max-width: 760px)").matches) goTo("journey");
   }
+  function fixAll() {
+    for (const x of fixable) if (x.to !== to) add(x.fix!);
+    // Finish on the destination being viewed.
+    test(score < 3 && fix ? fix : r, true);
+  }
   function patch(update: Partial<Revision>) {
     set({ ...draft, ...update });
   }
   const lines = script(draft);
+  const walk = lines.find((line) => line.startsWith("Continue"));
+  const upstairs = to !== "pharmacy";
   const controls: ReactNode[] = [
     <>
       At reception go{" "}
@@ -289,21 +365,23 @@ function App() {
         <option value="West">west</option>
       </select>
     </>,
-    <>
-      Take{" "}
-      <select
-        aria-label="Way up"
-        value={draft.transport}
-        onChange={(e) =>
-          patch({ transport: e.target.value as Revision["transport"] })
-        }
-      >
-        <option value="Stairs">the stairs</option>
-        <option value="Lift">{draft.side} Lift</option>
-      </select>{" "}
-      to level 2
-    </>,
-    <>Continue to the junction</>,
+    upstairs && (
+      <>
+        Take{" "}
+        <select
+          aria-label="Way up"
+          value={draft.transport}
+          onChange={(e) =>
+            patch({ transport: e.target.value as Revision["transport"] })
+          }
+        >
+          <option value="Stairs">the stairs</option>
+          <option value="Lift">{draft.side} Lift</option>
+        </select>{" "}
+        to level 2
+      </>
+    ),
+    walk?.slice(0, -1),
     <>
       Follow signs for{" "}
       <input
@@ -314,7 +392,7 @@ function App() {
         onChange={(e) => patch({ sign: e.target.value })}
       />
     </>,
-  ];
+  ].filter(Boolean);
   return (
     <>
       <a className="skip" href="#journey">
@@ -339,7 +417,7 @@ function App() {
                 set(null);
                 reset();
                 toggle(false);
-                pick(-1);
+                pick(0);
                 select(1);
                 restart();
               }}
@@ -348,20 +426,44 @@ function App() {
             </button>
           )}
         </div>
-        <h1>Can they find Oncology?</h1>
+        <h1>
+          Can they find{" "}
+          {sample ? (
+            place.name
+          ) : (
+            <select
+              aria-label="Destination"
+              value={to}
+              onChange={(e) =>
+                test(board.find((x) => x.to === e.target.value)!.r)
+              }
+            >
+              {everywhere.map((p) => (
+                <option key={p} value={p}>
+                  {places[p].name}
+                </option>
+              ))}
+            </select>
+          )}
+          ?
+        </h1>
         <p>
           Three simulated visitors follow your hospital’s directions word for
           word. See who gets lost, and which words did it.
         </p>
         {sample ? (
           <p className="shared">
-            Shared example · {labels["ABCDE".indexOf(code)]}
+            Shared test{code && " · " + tabs.find(([, v]) => same(v, r))?.[0]}
           </p>
         ) : (
           <nav aria-label="Example situations">
-            {Object.values(presets).map((v, i) => (
-              <button key={i} aria-pressed={same(v, r)} onClick={() => test(v)}>
-                {labels[i]}
+            {tabs.map(([name, v]) => (
+              <button
+                key={name}
+                aria-pressed={same(v, r)}
+                onClick={() => test(v)}
+              >
+                {name}
               </button>
             ))}
           </nav>
@@ -381,7 +483,7 @@ function App() {
                     }
                   >
                     <div>{sample ? lines[i].slice(0, -1) : line}</div>
-                    {lines[i] === script(A)[i] && (
+                    {voiced.has(lines[i]) && (
                       <span className="clip">
                         <button
                           className="icon"
@@ -394,25 +496,25 @@ function App() {
                         <audio
                           preload="none"
                           id={"line" + i}
-                          src={"/sample" + (i + 1) + ".wav"}
+                          src={clipFor(lines[i])}
                         />
                       </span>
                     )}
                   </li>
                 ))}
               </ol>
-              {!sample && <Speech apply={patch} />}
+              {!sample && <Speech key={to} current={draft} apply={patch} />}
               <h2>The letter says</h2>
               <p className="letter">
-                Your appointment is in <b>Oncology</b>
+                Your appointment is in <b>{place.name}</b>
                 {draft.alias && (
                   <>
-                    , signed as <b>Cancer Centre</b>
+                    , signed as <b>{place.sign}</b>
                   </>
                 )}
-                , level 2.
+                , level {upstairs ? 2 : 1}.
               </p>
-              {!sample && (
+              {!sample && place.name !== place.sign && (
                 <label className="check">
                   <input
                     type="checkbox"
@@ -422,10 +524,10 @@ function App() {
                   Mention the name on the sign
                 </label>
               )}
-              {!draft.alias && (
+              {!draft.alias && place.name !== place.sign && (
                 <p className="note">
-                  <TriangleAlert /> The hospital’s sign says Cancer Centre, not
-                  Oncology.
+                  <TriangleAlert /> The hospital’s sign says {place.sign}, not{" "}
+                  {place.name}.
                 </p>
               )}
               <h2>Lifts today</h2>
@@ -521,22 +623,25 @@ function App() {
                   Level {rooms[here][1] < 260 ? 2 : 1}
                 </small>
               )}
-              {here === "J2" && view !== "Eye level" && (
-                <div className="sign">
-                  <small>The sign here</small>
-                  {shown.side === "East" ? (
-                    <>
-                      <b>← Cancer Centre</b>
-                      <b>Imaging →</b>
-                    </>
-                  ) : (
-                    <>
-                      <b>← Imaging</b>
-                      <b>Cancer Centre →</b>
-                    </>
-                  )}
-                </div>
-              )}
+              {view !== "Eye level" &&
+                (here === "J2" || signsAt(here).includes(place.sign)) && (
+                  <div className="sign">
+                    <small>The sign here</small>
+                    {here !== "J2" ? (
+                      <b>{place.sign}</b>
+                    ) : shown.side === "East" ? (
+                      <>
+                        <b>← Cancer Centre</b>
+                        <b>Imaging →</b>
+                      </>
+                    ) : (
+                      <>
+                        <b>← Imaging</b>
+                        <b>Cancer Centre →</b>
+                      </>
+                    )}
+                  </div>
+                )}
             </div>
             <div className="playback">
               <button
@@ -640,20 +745,23 @@ function App() {
                   Went wrong at <mark>{script(shown)[visitor.phrase]}</mark>
                 </p>
               )}
-              {visitor.rule === "NAME" && selected === 1 && same(shown, A) && (
-                <Visitor />
-              )}
+              <Visitor {...quote(visitor.rule, selected, shown)} />
             </article>
             {!sample && !past && score < 3 && !dirty && (
               <div className="suggest">
-                {canRepair ? (
+                {fix ? (
                   <>
                     <h3>Fix that gets all three there</h3>
                     <p>
-                      Send everyone by the {repair.side} Lift, and call it
-                      “Cancer Centre” like the sign does.
+                      Send everyone{" "}
+                      {upstairs
+                        ? `by the ${fix.side} Lift`
+                        : `down the ${fix.side.toLowerCase()} corridor`}
+                      {place.name !== place.sign &&
+                        `, and call it “${place.sign}” like the sign does`}
+                      .
                     </p>
-                    <button className="primary" onClick={() => test(repair)}>
+                    <button className="primary" onClick={() => test(fix)}>
                       Apply fix and retest
                     </button>
                   </>
@@ -668,41 +776,90 @@ function App() {
                 )}
               </div>
             )}
-            {share && !sample && score === 3 && (
-              <button
-                className="quiet"
-                onClick={() => {
-                  const link = location.origin + "/?sample=" + share;
-                  navigator.clipboard
-                    .writeText(link)
-                    .then(() => copy(true))
-                    .catch(() => window.open(link, "_blank", "noopener"));
-                }}
-              >
-                <Link /> {copied ? "Link copied" : "Copy link to this result"}
-              </button>
+            {!dirty && (
+              <div className="tools">
+                <button
+                  className="quiet"
+                  onClick={() => {
+                    const link = location.origin + "/#" + toLink(shown);
+                    navigator.clipboard
+                      .writeText(link)
+                      .then(() => copy(true))
+                      .catch(() => window.open(link, "_blank", "noopener"));
+                  }}
+                >
+                  <Link /> {copied ? "Link copied" : "Copy link"}
+                </button>
+                {score === 3 && (
+                  <button className="quiet" onClick={() => print()}>
+                    <Printer /> Print for patients
+                  </button>
+                )}
+              </div>
             )}
           </section>
         </div>
         <div className="more">
+          {!sample && (
+            <section aria-label="Every destination">
+              <div className="heading">
+                <h2>Every destination</h2>
+                {fixable.length > 0 && !dirty && (
+                  <button onClick={fixAll}>
+                    {fixable.length > 1
+                      ? `Fix all ${fixable.length}`
+                      : "Fix it"}
+                  </button>
+                )}
+              </div>
+              <p>
+                {r.closed.length
+                  ? `Checked with the ${r.closed.join(" and ")} Lift out of order.`
+                  : "The directions each department sends out today."}
+              </p>
+              <ul className="board">
+                {board.map((x) => (
+                  <li key={x.to}>
+                    <button
+                      aria-current={x.to === to ? "true" : undefined}
+                      onClick={() => {
+                        test(x.r);
+                        goTo("journey");
+                      }}
+                    >
+                      <b>{places[x.to].name}</b>
+                      <span>
+                        {way(x.r)}, “{x.r.sign}”
+                      </span>
+                      <em className={x.count === 3 ? "good" : "bad"}>
+                        {x.count === 3 ? <Check /> : <X />}
+                        {x.count} of 3 arrive
+                      </em>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {prev && (
             <section aria-label="Compare runs">
               <div className="heading">
                 <h2>What changed</h2>
-                <select
-                  aria-label="Compare with run"
-                  value={compare >= history.length - 1 ? -1 : compare}
-                  onChange={(e) => pick(Number(e.target.value))}
-                >
-                  <option value={-1}>Since the previous test</option>
-                  {history.slice(0, -1).map((h, i) => (
-                    <option key={i} value={i}>
-                      Since test {i + 1}:{" "}
-                      {h.transport === "Stairs" ? "stairs" : h.side + " Lift"},
-                      “{h.sign}”
-                    </option>
-                  ))}
-                </select>
+                {earlier.length > 1 && (
+                  <select
+                    aria-label="Compare with"
+                    value={baseline === earlier[compare] ? compare : 0}
+                    onChange={(e) => pick(Number(e.target.value))}
+                  >
+                    {earlier.map((h, i) => (
+                      <option key={i} value={i}>
+                        {i ? "Since" : "Since last test:"} {way(h)}, “{h.sign}”
+                        {h.closed.length > 0 &&
+                          `, ${h.closed.join(" and ")} closed`}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
               <table>
                 <thead>
@@ -727,14 +884,15 @@ function App() {
                 </tbody>
               </table>
               <p>
-                {arrivals(prev)} → {arrivals(results)} arrivals. The separate
-                route to Pharmacy works for {pharmacy} of 3.
+                {arrivals(prev)} → {arrivals(results)} arrivals
               </p>
             </section>
           )}
           {!sample && clientId && import.meta.env.VITE_CONVEX_URL && (
             <section aria-label="Team review">
-              <h2>Team review</h2>
+              <div className="heading">
+                <h2>Team review</h2>
+              </div>
               <p>
                 Hospital staff can approve or flag tested directions before
                 anyone uses them.
@@ -756,6 +914,7 @@ function App() {
           modeled routes only and don’t certify real-world access.
         </footer>
       </main>
+      {score === 3 && <Sheet r={shown} path={shownResults[2].path} />}
     </>
   );
 }

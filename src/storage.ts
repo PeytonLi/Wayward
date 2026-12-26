@@ -53,8 +53,12 @@ export function useRuns(sample?: Revision) {
       (data) => {
         if (localStorage.getItem(session) !== key) return;
         remote = data.map((e) => ({ ...e, synced: true }));
+        // Another tab may already have cached runs newer than this snapshot.
+        const newest = remote.at(-1)?.expires ?? 0;
         const cache = read(key).filter(
-          (e) => !e.synced && !remote.some((x) => x.id === e.id),
+          (e) =>
+            (!e.synced || e.expires > newest) &&
+            !remote.some((x) => x.id === e.id),
         );
         localStorage.setItem(
           key,
@@ -116,6 +120,6 @@ export function useRuns(sample?: Revision) {
         : (JSON.parse(rows.at(-1)!.results) as ReturnType<typeof run>),
     add,
     reset,
-    status: sample ? "Read-only sample" : status,
+    status: sample ? "Read-only" : status,
   };
 }

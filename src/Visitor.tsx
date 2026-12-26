@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Pause, Volume2 } from "lucide-react";
+import { goal, places, type Revision, type Rule } from "./domain";
 const videos = import.meta.glob("../media/s17.mp4", {
   eager: true,
   query: "?url",
@@ -29,6 +30,33 @@ const looks = [
     tone: "#1d1a1a",
   },
 ];
+type Quote = { text?: string; voice?: string };
+/** What this visitor would say, where a recording of it exists. */
+export function quote(rule: Rule, who: number, r: Revision): Quote {
+  const to = goal(r),
+    named = r.sign.trim().toLowerCase() === places[to].name.toLowerCase();
+  if (who === 1 && rule === "NAME" && named && to === "oncology")
+    return {
+      text: "My letter says Oncology. The sign says Cancer Centre. Am I in the right place?",
+      voice: "margaret-oncology",
+    };
+  if (who === 1 && rule === "NAME" && named && to === "imaging")
+    return {
+      text: "My letter says Radiology. The sign says Imaging. Is that the same place?",
+      voice: "margaret-radiology",
+    };
+  if (who === 2 && rule === "STEPS")
+    return {
+      text: "It says take the stairs. I use a wheelchair. How am I supposed to get up there?",
+      voice: "daniel-stairs",
+    };
+  if (who === 2 && rule === "CLOSED")
+    return {
+      text: "The lift’s out of order, and the directions don’t say what to do next.",
+      voice: "daniel-lift",
+    };
+  return {};
+}
 export function Portrait({ who }: { who: number }) {
   const { skin, hair, tone } = looks[who];
   return (
@@ -53,17 +81,15 @@ export function Portrait({ who }: { who: number }) {
     </svg>
   );
 }
-export default function Visitor() {
+export default function Visitor({ text, voice }: Quote) {
   const [failed, fail] = useState(false),
     [playing, play] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
+  if (!voice) return null;
   return (
-    <div className="visitor">
-      <blockquote>
-        “My letter says Oncology. The sign says Cancer Centre. Am I in the right
-        place?”
-      </blockquote>
-      {clip && !failed ? (
+    <div className="visitor" key={voice}>
+      <blockquote>“{text}”</blockquote>
+      {clip && voice === "margaret-oncology" && !failed ? (
         <video controls playsInline src={clip} onError={() => fail(true)}>
           <track default kind="captions" src="/s17.vtt" srcLang="en" />
         </video>
@@ -78,12 +104,14 @@ export default function Visitor() {
             }}
           >
             {playing ? <Pause /> : <Volume2 />}
-            {playing ? "Pause" : "Hear Margaret"}
+            {playing
+              ? "Pause"
+              : "Hear " + (voice.startsWith("daniel") ? "Daniel" : "Margaret")}
           </button>
           <audio
             ref={audio}
             preload="none"
-            src="/visitor.wav"
+            src={"/voice/" + voice + ".mp3"}
             onPlay={() => play(true)}
             onPause={() => play(false)}
             onEnded={() => play(false)}

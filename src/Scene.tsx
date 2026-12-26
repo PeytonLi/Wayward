@@ -300,14 +300,14 @@ export default function Scene({
         const transport =
           rooms[here][2].includes("Lift") || rooms[here][2] === "Stairs";
         camera.position.z += transport ? 1.45 : 2.96;
-        controls.target.set(p.x, 1.32, p.z);
+        controls.target.set(p.x, transport ? 1.32 : 1.65, p.z);
         label(
           rooms[here][2] +
             (r.closed.some((s) => rooms[here][2] === s + " Lift")
               ? " · Closed"
               : ""),
           p.x,
-          2.2,
+          transport ? 2.2 : 2.08,
           p.z + (transport ? -1.33 : 0.92),
           "#17423a",
           transport ? 0.54 : 0.39,

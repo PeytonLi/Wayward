@@ -17,30 +17,66 @@ export const rooms = {
 } as const;
 export type Node = keyof typeof rooms;
 export type Side = "East" | "West";
+// What the appointment letter calls each department, and what its sign says.
+export const places = {
+  oncology: { name: "Oncology", sign: "Cancer Centre" },
+  imaging: { name: "Radiology", sign: "Imaging" },
+  cardiology: { name: "Cardiology", sign: "Cardiology" },
+  outpatients: { name: "Outpatients", sign: "Outpatients" },
+  pharmacy: { name: "Pharmacy", sign: "Pharmacy" },
+} as const;
+export type Place = keyof typeof places;
 export type Revision = {
+  /** Oncology when absent. */
+  to?: Place;
   side: Side;
   transport: "Lift" | "Stairs";
   sign: string;
   alias: boolean;
   closed: Side[];
 };
-export const A: Revision = {
-  side: "East",
-  transport: "Stairs",
-  sign: "Oncology",
-  alias: false,
-  closed: [],
+export const goal = (r: Revision): Place => r.to ?? "oncology";
+// Which department signs can be read from each stop.
+const posted: Partial<Record<Node, Place[]>> = {
+  J2: ["oncology", "imaging"],
+  W: ["cardiology"],
+  E: ["outpatients"],
+  west: ["pharmacy"],
 };
-export const B: Revision = {
-  ...A,
-  transport: "Lift",
-  sign: "Cancer Centre",
-  alias: true,
+// Departments signed beside a lift rather than at the junction.
+const beside: Partial<Record<Place, Side>> = {
+  cardiology: "West",
+  outpatients: "East",
 };
-export const C: Revision = { ...B, closed: ["East"] };
-export const D: Revision = { ...C, side: "West" };
-export const E: Revision = { ...D, closed: ["East", "West"] };
-export const presets = { A, B, C, D, E };
+export function signsAt(n: Node) {
+  return (posted[n] ?? []).map((p) => places[p].sign);
+}
+export function same(a: Revision, b: Revision) {
+  return (
+    goal(a) === goal(b) &&
+    a.alias === b.alias &&
+    a.transport === b.transport &&
+    a.side === b.side &&
+    a.sign === b.sign &&
+    [...a.closed].sort().join() === [...b.closed].sort().join()
+  );
+}
+/** The five example situations for a destination, starting from the letter as sent. */
+export function examples(to: Place = "oncology") {
+  const A: Revision = {
+    ...(to === "oncology" ? {} : { to }),
+    side: "East",
+    transport: "Stairs",
+    sign: places[to].name,
+    alias: false,
+    closed: [],
+  };
+  const B = repair(A)!;
+  const C: Revision = { ...B, closed: [B.side] };
+  const D: Revision = to === "pharmacy" ? C : repair(C)!;
+  const E: Revision = { ...D, closed: ["East", "West"] };
+  return { A, B, C, D, E };
+}
 type Edge = [Node, Node, (Side | "Stairs")?];
 export const edges: Edge[] = [
   ["reception", "west"],
@@ -91,18 +127,33 @@ export function route(target: Node, r: Revision, p: Profile) {
   return null;
 }
 export function script(r: Revision) {
+  const to = goal(r),
+    near = beside[to],
+    follow = "Follow signs for " + r.sign + ".",
+    start = "At reception go " + r.side.toLowerCase() + ".";
+  if (to === "pharmacy") return [start, follow];
   return [
-    "At reception go " + r.side.toLowerCase() + ".",
+    start,
     "Take " +
       (r.transport === "Stairs" ? "the stairs" : r.side + " Lift") +
       " to level 2.",
-    "Continue to the junction.",
-    "Follow signs for " + r.sign + ".",
+    ...(near === r.side
+      ? []
+      : [
+          near
+            ? "Continue past the junction to the " + near + " Lift."
+            : "Continue to the junction.",
+        ]),
+    follow,
   ];
 }
-export function simulate(r: Revision, p: Profile, control = false) {
-  const path: Node[] = ["reception"];
-  function finish(rule: string, reason: string, phrase: number) {
+export type Rule =
+  "ARRIVED" | "NAME" | "STEPS" | "CLOSED" | "WRONG" | "CORRIDOR" | "REVIEW";
+export function simulate(r: Revision, p: Profile) {
+  const to = goal(r),
+    path: Node[] = ["reception"],
+    last = script(r).length - 1;
+  function finish(rule: Rule, reason: string, phrase: number) {
     return {
       profile: p,
       path,
@@ -110,20 +161,21 @@ export function simulate(r: Revision, p: Profile, control = false) {
       reason,
       phrase,
       arrived: rule === "ARRIVED",
-      alternative: route(control ? "pharmacy" : "oncology", r, p),
+      alternative: route(to, r, p),
     };
   }
   const west = r.side === "West",
-    stairs = r.transport === "Stairs";
-  const steps: Node[] = control
-    ? ["west", "pharmacy"]
-    : west
-      ? ["west", "W", "J2"]
-      : stairs
-        ? ["east", "stairs", "S", "E", "J2"]
-        : ["east", "E", "J2"];
-  if (!control && west && stairs)
-    return finish("REVIEW", "No stairs in the west corridor.", 1);
+    stairs = r.transport === "Stairs",
+    near = beside[to];
+  const steps: Node[] = [west ? "west" : "east"];
+  if (to !== "pharmacy") {
+    if (west && stairs)
+      return finish("REVIEW", "No stairs in the west corridor.", 1);
+    if (stairs) steps.push("stairs", "S", "E");
+    else steps.push(west ? "W" : "E");
+    if (near !== r.side) steps.push("J2");
+    if (near && near !== r.side) steps.push(near === "West" ? "W" : "E");
+  }
   for (const next of steps) {
     const prev = path[path.length - 1];
     const edge = edges.find(
@@ -136,32 +188,89 @@ export function simulate(r: Revision, p: Profile, control = false) {
         : finish("CLOSED", r.side + " Lift is closed.", 1);
     path.push(next);
   }
-  if (!control) {
-    const label = r.sign.trim().toLowerCase();
-    if (!label) return finish("REVIEW", "Specify which sign to follow.", 3);
-    if (label === "imaging") {
-      path.push("imaging");
-      return finish("WRONG", "These signs lead to Imaging.", 3);
-    }
-    if (
-      label !== "cancer centre" &&
-      !(label === "oncology" && (p === "Returning" || r.alias))
-    )
-      return finish(
-        "NAME",
-        "The sign reads “Cancer Centre” . No visible match for “" +
-          r.sign +
-          "”.",
-        3,
-      );
-    path.push("oncology");
-  }
-  return finish(
-    "ARRIVED",
-    "Reached " + rooms[path[path.length - 1]][2] + ".",
-    -1,
-  );
+  const label = r.sign.trim().toLowerCase(),
+    here = posted[path[path.length - 1]] ?? [];
+  if (!label) return finish("REVIEW", "Specify which sign to follow.", last);
+  if (!here.length)
+    return finish(
+      "CORRIDOR",
+      "Nothing is signed from the " + r.side.toLowerCase() + " corridor.",
+      0,
+    );
+  const known =
+    label === places[to].name.toLowerCase() && (p === "Returning" || r.alias);
+  const found =
+    here.find((x) => places[x].sign.toLowerCase() === label) ??
+    (known ? here.find((x) => x === to) : undefined);
+  if (!found)
+    return finish(
+      "NAME",
+      "No visible sign matches “" + r.sign.trim() + "”.",
+      last,
+    );
+  path.push(found);
+  if (found !== to)
+    return finish(
+      "WRONG",
+      "These signs lead to " + places[found].sign + ".",
+      last,
+    );
+  return finish("ARRIVED", "Reached " + places[to].sign + ".", -1);
 }
 export function run(r: Revision) {
   return profiles.map((p) => simulate(r, p));
+}
+/** Clear directions that get everyone there with today's lifts, or null. */
+export function repair(r: Revision): Revision | null {
+  const to = goal(r),
+    { name, sign } = places[to];
+  const sides: Side[] =
+    beside[to] === "West" ? ["West", "East"] : ["East", "West"];
+  for (const side of sides) {
+    const next: Revision = {
+      ...r,
+      side,
+      transport: "Lift",
+      sign,
+      alias: name !== sign,
+    };
+    if (run(next).every((x) => x.arrived)) return next;
+  }
+  return null;
+}
+export const presets = examples();
+export const { A, B, C, D, E } = presets;
+/** Links carry the test in the fragment, which browsers never send to a server. */
+export function toLink(r: Revision) {
+  return new URLSearchParams({
+    to: goal(r),
+    side: r.side,
+    up: r.transport,
+    sign: r.sign,
+    ...(r.alias && { alias: "1" }),
+    ...(r.closed.length && { closed: [...r.closed].sort().join("-") }),
+  }).toString();
+}
+export function fromLink(hash: string): Revision | undefined {
+  const q = new URLSearchParams(hash.replace(/^#/, "")),
+    to = q.get("to") ?? "",
+    side = q.get("side"),
+    transport = q.get("up"),
+    sign = q.get("sign") ?? "",
+    closed = (q.get("closed") ?? "").split("-");
+  if (
+    !Object.hasOwn(places, to) ||
+    (side !== "East" && side !== "West") ||
+    (transport !== "Lift" && transport !== "Stairs") ||
+    sign.length > 70
+  )
+    return;
+  return {
+    ...(to === "oncology" ? {} : { to: to as Place }),
+    side,
+    transport,
+    sign,
+    alias: q.get("alias") === "1",
+    closed: (["East", "West"] as Side[]).filter((s) => closed.includes(s)),
+  };
 }

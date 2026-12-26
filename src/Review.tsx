@@ -4,7 +4,7 @@ import { ConvexClient } from "convex/browser";
 import { clientId } from "./provider";
 import { api } from "../convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import type { Revision } from "./domain";
+import { goal, places, type Revision } from "./domain";
 import { report } from "./diagnostics";
 import Speech from "./Speech";
 type Props = { revision: Revision; load: (r: Revision) => void };
@@ -43,7 +43,6 @@ function Panel({ revision, load }: Props) {
   }
   return (
     <article>
-      <button onClick={() => void signOut()}>Sign out</button>
       {error && (
         <p role="alert">Review unavailable. Your guest tests are unaffected.</p>
       )}
@@ -55,24 +54,39 @@ function Panel({ revision, load }: Props) {
           {db && (
             <Speech
               client={db}
+              current={revision}
               apply={(patch) => load({ ...revision, ...patch })}
             />
           )}
           <p>
-            Share the tested directions and lift status with your organization.
+            Your decision on the {places[goal(revision)].name} directions above
+            is shared with your organization.
           </p>
-          <button onClick={() => decide("flagged")}>Flag for review</button>
-          <button onClick={() => decide("approved")}>Approve revision</button>
+          <button onClick={() => decide("approved")}>Approve</button>
+          <button onClick={() => decide("flagged")}>Flag a problem</button>
         </>
       )}
       {data?.rows.map((row) => (
         <div className="diff" key={row._id}>
-          <b>
-            {row.decision} · {row.revision.side} · {row.revision.sign}
-          </b>
-          <button onClick={() => load(row.revision)}>Load draft</button>
+          <span>
+            <b className={row.decision === "approved" ? "good" : "bad"}>
+              {row.decision === "approved" ? "Approved" : "Flagged"}
+            </b>{" "}
+            {places[goal(row.revision)].name}, “{row.revision.sign}”
+            <br />
+            <small>
+              {new Date(row._creationTime).toLocaleString([], {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </small>
+          </span>
+          <button onClick={() => load(row.revision)}>Open</button>
         </div>
       ))}
+      <button className="quiet" onClick={() => void signOut()}>
+        Sign out
+      </button>
     </article>
   );
 }

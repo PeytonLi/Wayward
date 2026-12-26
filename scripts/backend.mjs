@@ -23,6 +23,13 @@ assert.deepEqual(
   JSON.parse(rows[0].results).map((x) => x.rule),
   ["CLOSED", "CLOSED", "CLOSED"],
 );
+await db.mutation(api.runs.append, {
+  key,
+  id: crypto.randomUUID(),
+  revision: { ...entry.revision, to: "cardiology", sign: "Cardiology" },
+});
+const [, cardiology] = await db.query(api.runs.list, { key });
+assert.equal(JSON.parse(cardiology.results)[0].path.at(-1), "east");
 assert.deepEqual(
   await db.query(api.runs.list, { key: crypto.randomUUID() }),
   [],

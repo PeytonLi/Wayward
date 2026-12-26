@@ -92,7 +92,7 @@ const takes = {
     await r.until(12);
   }),
   voice: () => take("voice", async () => {}, async (r) => {
-    await r.to(r.page.getByText("Use a voice recording"), 0.8);
+    await r.to(r.page.getByText("Type or use a recording"), 0.8);
     await r.click();
     await r.until(1.1);
     await r.to(button(r.page, "Try a sample recording"), 1.7);

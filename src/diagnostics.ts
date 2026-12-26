@@ -21,18 +21,19 @@ export function sanitize(event: ErrorEvent): ErrorEvent {
   };
 }
 const dsn = import.meta.env.VITE_SENTRY_DSN;
-const sdk = dsn && typeof window !== "undefined" && import.meta.env.MODE !== "test"
-  ? import("@sentry/react").then((s) => {
-      s.init({
-        dsn,
-        beforeSend: sanitize,
-        sendClientReports: false,
-        maxBreadcrumbs: 0,
-        defaultIntegrations: false,
-      });
-      return s;
-    })
-  : null;
+const sdk =
+  dsn && typeof window !== "undefined" && import.meta.env.MODE !== "test"
+    ? import("@sentry/react").then((s) => {
+        s.init({
+          dsn,
+          beforeSend: sanitize,
+          sendClientReports: false,
+          maxBreadcrumbs: 0,
+          defaultIntegrations: false,
+        });
+        return s;
+      })
+    : null;
 export function report(code: Code) {
   void sdk?.then((s) => s.captureMessage(code, "error")).catch(() => {});
 }

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { A, script, type Revision } from "./domain";
+import { goal, script, type Revision } from "./domain";
 import { parse } from "./parser";
 import { loadAudio } from "./audio";
 import { report } from "./diagnostics";
@@ -9,11 +9,13 @@ import { api } from "../convex/_generated/api";
 export default function Speech({
   apply,
   client,
+  current,
 }: {
+  current: Revision;
   client?: ConvexClient;
   apply: (d: Partial<Revision>) => void;
 }) {
-  const [text, set] = useState(script(A).join(" ")),
+  const [text, set] = useState(script(current).join(" ")),
     [state, status] = useState(""),
     [audio, url] = useState(""),
     [words, times] = useState<{ text: string; start: number }[]>([]);
@@ -99,13 +101,13 @@ export default function Speech({
       status("Microphone unavailable. Type below.");
     }
   }
-  const parsed = parse(text);
+  const { patch, problem } = parse(text, current);
   return (
     <details>
       <summary>
-        {client ? "Record team directions" : "Use a voice recording"}
+        {client ? "Record team directions" : "Type or use a recording"}
       </summary>
-      {!client && (
+      {!client && goal(current) === "oncology" && (
         <button
           onClick={async () => {
             set(sample.text);
@@ -170,17 +172,17 @@ export default function Speech({
           times([]);
         }}
       />
-      {parsed ? (
-        <button onClick={() => apply(parsed)}>Use these directions</button>
+      {patch ? (
+        <button onClick={() => apply(patch)}>Use these directions</button>
       ) : (
-        <p>
-          Check the corridor and lift names. Follow the sample sentence format.
+        <p className="note" role="status">
+          {problem}
         </p>
       )}
       <button
         disabled={state === "Transcribing"}
         onClick={() => {
-          set(script(A).join(" "));
+          set(script(current).join(" "));
           times([]);
         }}
       >

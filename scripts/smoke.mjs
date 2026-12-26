@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
+import { examples, places, script, toLink } from "../src/domain.ts";
 import sample from "../src/sample.json" with { type: "json" };
 const browser = await chromium.launch({
   channel: "chrome",
@@ -100,7 +101,7 @@ try {
   await second
     .getByText("1 of 3 arrived", { exact: true })
     .waitFor({ timeout: 4000 });
-  await p.getByText("Use a voice recording").click();
+  await p.getByText("Type or use a recording").click();
   await click("Try a sample recording");
   await p.locator(".word").last().click();
   await p.waitForFunction(
@@ -111,7 +112,7 @@ try {
   await p.locator("#directions details audio").evaluate((a) => a.pause());
   await p.getByText("Use these directions").waitFor();
   await p.getByLabel("Directions transcript").fill("Turn at the desk");
-  await p.getByText(/Check the corridor/).waitFor();
+  await p.getByText(/Can’t test “Turn at the desk”/).waitFor();
   await click("Reset text");
   await click("Use these directions");
   await p
@@ -123,6 +124,34 @@ try {
   await click("Apply fix and retest");
   await p.getByText("3 of 3 arrived", { exact: true }).waitFor();
   await p.getByText(/1 → 3 arrivals/).waitFor();
+  await click("Reset demo");
+  // Another destination, then every destination at once.
+  const board = p.getByRole("region", { name: "Every destination" });
+  await p.getByLabel("Destination", { exact: true }).selectOption("cardiology");
+  await p.getByText("2 of 3 arrived", { exact: true }).waitFor();
+  await p.getByRole("button", { name: "Hear Daniel" }).waitFor();
+  await p.getByRole("switch").last().click();
+  await click("Test directions");
+  await click("Fix all 5");
+  await p.getByText("3 of 3 arrived", { exact: true }).waitFor();
+  assert.equal(await board.getByText("3 of 3 arrive").count(), 5);
+  await p.getByRole("button", { name: "Print for patients" }).waitFor();
+  assert.equal(await p.locator(".sheet li").count(), 4);
+  // Every recorded line exists on the host.
+  for (const to of Object.keys(places))
+    for (const r of Object.values(examples(to)))
+      for (const line of script(r)) {
+        const clip = line.toLowerCase().replace(".", "").replaceAll(" ", "-");
+        const res = await p.request.get(
+          new URL(`/voice/${clip}.mp3`, site).href,
+        );
+        assert.equal(res.headers()["content-type"], "audio/mpeg", clip);
+      }
+  // A private link reproduces the test, read-only.
+  const link = await context.newPage();
+  await link.goto(new URL("/#" + toLink(examples("imaging").C), site).href);
+  await link.getByText("0 of 3 arrived", { exact: true }).waitFor();
+  assert.equal(await link.locator("aside select, aside input").count(), 0);
   await click("Reset demo");
   await p.getByText("Sign in with WorkOS").waitFor();
   const fallback = await context.newPage();
