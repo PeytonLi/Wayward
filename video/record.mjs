@@ -1,28 +1,34 @@
 // Records the live studio frame by frame on a paused clock, so motion is exactly 30 fps.
 // Usage: node video/record.mjs [take ...]
 import { chromium } from "@playwright/test";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 const site = process.env.WAYWARD_URL || "https://exciting-oriole-49.convex.site/";
 const out = "video/assets";
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--enable-gpu"] });
-async function open(scale) {
-  const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: scale });
-  await context.route(/sentry\.io\//, (r) => r.fulfill({ status: 200, body: "{}" }));
+async function open(scale, path = "/", size = { width: 1600, height: 900 }) {
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: scale });
+  await context.route(/\.ingest(?:\.[a-z]+)?\.sentry\.io\//, (r) => r.fulfill({ status: 200, body: "{}" }));
   const page = await context.newPage();
   await page.clock.install();
-  await page.goto(site);
-  await page.locator("canvas").waitFor();
-  await settle(page);
+  await page.goto(new URL(path, site).href);
+  if (path === "/") {
+    await page.locator("canvas").waitFor();
+    await settle(page);
+  }
+  await page.waitForTimeout(500);
   return page;
 }
 const settle = (page) => page.getByRole("button", { name: "Replay", exact: true }).waitFor();
 const button = (page, name) => page.getByRole("button", { name, exact: true });
-const cinema = `.stage{position:fixed!important;inset:0;z-index:99;border-radius:0!important}
-  .scene{height:100vh!important}.views,.floor,.sign{display:none!important}`;
-async function take(name, setup, script) {
-  const page = await open(1.6);
-  await setup(page);
+const arrived = (page, n) => page.getByRole("heading", { name: `${n} of 3 arrived` }).waitFor();
+const cinema = `.stage{position:fixed!important;inset:0;z-index:99;background:var(--page)}
+  .stage h1,.look,.tag.lift{display:none!important}
+  .scene{height:100vh!important;margin:0!important;border-radius:0!important}`;
+async function take(name, setup, script, path) {
+  const page = await open(1.6, path);
+  // A second page, such as someone's phone, is filmed in step with the first.
+  const beside = await setup(page);
   await page.evaluate(() => {
     const c = document.createElement("div");
     c.id = "cur";
@@ -33,16 +39,28 @@ async function take(name, setup, script) {
   const dir = `video/.frames/${name}`;
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
+  if (beside) {
+    rmSync(dir + "-phone", { recursive: true, force: true });
+    mkdirSync(dir + "-phone", { recursive: true });
+    await beside.clock.pauseAt(await beside.evaluate(() => Date.now() + 50));
+  }
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50));
   let n = 0, x = 820, y = 780, press = 0;
   async function frame() {
     await page.mouse.move(x, y);
     await page.evaluate(([x, y, s]) => (document.getElementById("cur").style.transform = `translate(${x - 4}px,${y - 3}px) scale(${s})`), [x, y, press-- > 0 ? 0.8 : 1]);
     await page.clock.runFor(n % 3 ? 33 : 34);
-    await page.screenshot({ path: `${dir}/${String(n++).padStart(4, "0")}.jpg`, type: "jpeg", quality: 93 });
+    const file = String(n).padStart(4, "0") + ".jpg";
+    if (beside) {
+      await beside.clock.runFor(n % 3 ? 33 : 34);
+      await beside.screenshot({ path: `${dir}-phone/${file}`, type: "jpeg", quality: 93 });
+    }
+    await page.screenshot({ path: `${dir}/${file}`, type: "jpeg", quality: 93 });
+    n++;
   }
   const rec = {
     page,
+    at: () => n / 30,
     hide: () => page.evaluate(() => (document.getElementById("cur").hidden = true)),
     async until(t) { while (n < t * 30) await frame(); },
     async to(target, t) {
@@ -66,54 +84,115 @@ async function take(name, setup, script) {
   };
   await script(rec);
   await page.context().close();
-  const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-framerate", "30", "-i", `${dir}/%04d.jpg`, "-c:v", "libx264", "-crf", "14", "-g", "15", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${out}/${name}.mp4`]);
-  console.log(name, n, "frames", String(r.stderr));
+  for (const x of beside ? ["", "-phone"] : [""]) {
+    const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-framerate", "30", "-i", `${dir}${x}/%04d.jpg`, "-c:v", "libx264", "-crf", "14", "-g", "15", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${out}/${name}${x}.mp4`]);
+    console.log(name + x, n, "frames", String(r.stderr));
+  }
 }
 const takes = {
   walk: () => take("walk", async (p) => { await p.addStyleTag({ content: cinema }); }, async (r) => {
     await r.hide();
     await r.page.evaluate(() => document.querySelector(".play").click());
-    await r.until(6);
+    await r.until(5.4);
   }),
   fix: () => take("fix", async () => {}, async (r) => {
-    await r.to(button(r.page, "Apply fix and retest"), 0.95);
+    await r.to(button(r.page, "Fix the directions"), 1.15);
     await r.click();
-    await r.until(6.8);
+    await r.until(6);
   }),
-  lift: () => take("lift", async (p) => { await button(p, "Clearer directions").click(); await settle(p); }, async (r) => {
-    await r.to(r.page.getByRole("switch").first(), 1.1);
+  lift: () => take("lift", async (p) => { await button(p, "Fix the directions").click(); await arrived(p, 3); await settle(p); }, async (r) => {
+    await r.to(r.page.getByRole("switch", { name: "East Lift" }), 1.3);
     await r.click();
-    await r.until(1.5);
-    await r.to(button(r.page, "Test directions"), 2.4);
+    await r.until(4.2);
+    await r.to(button(r.page, "Fix the directions"), 5.5);
     await r.click();
-    await r.until(5.9);
-    await r.to(button(r.page, "Reroute west"), 6.8);
-    await r.click();
-    await r.until(12);
+    await r.until(11.2);
   }),
   voice: () => take("voice", async () => {}, async (r) => {
-    await r.to(r.page.getByText("Type or use a recording"), 0.8);
+    await r.to(button(r.page, "More"), 0.7);
     await r.click();
-    await r.until(1.1);
-    await r.to(button(r.page, "Try a sample recording"), 1.7);
+    await r.until(0.95);
+    await r.to(button(r.page, "Use a recording"), 1.4);
     await r.click();
-    await r.page.locator(".word").last().waitFor();
-    await r.until(2.2);
-    await r.scroll(300, 3.2);
-    await r.to(r.page.locator(".word").last(), 4.6);
+    await r.until(1.7);
+    await r.to(button(r.page, "Try a sample recording"), 2.3);
+    await r.click();
+    await r.page.locator("button.word").last().waitFor();
+    await r.until(4.2);
+    await r.to(r.page.locator("button.word").last(), 5.4);
     await r.until(6.5);
     await r.click();
-    await r.until(8.6);
+    await r.until(8.8);
   }),
+  lost: () => {
+    let phone;
+    return take("lost", async (p) => {
+      await button(p, "More").click();
+      await button(p, "“I’m lost” codes").click();
+      const url = new URL(await p.getByRole("link", { name: "Open the page for Junction" }).getAttribute("href"));
+      await button(p, "Close").click();
+      phone = await open(2, url.pathname + url.hash, { width: 390, height: 720 });
+      return phone;
+    }, async (r) => {
+      await r.hide();
+      const tap = async (name) => {
+        const b = button(phone, name);
+        await b.evaluate((el) => (el.style.background = "#ffd34d"));
+        await r.until(r.at() + 0.2);
+        await b.click();
+      };
+      await r.until(2.4);
+      await tap("Oncology");
+      await r.until(4.1);
+      await tap("I can’t see that name on a sign");
+      await r.until(8.4);
+    });
+  },
+  batch: () => take("batch", async (p) => { await button(p, "More").click(); await button(p, "Test many letters").click(); await p.waitForTimeout(400); }, async (r) => {
+    await r.to(button(r.page, "Fix 5 letters"), 1.1);
+    await r.click();
+    await r.until(3.2);
+  }),
+  own: () => take("own", async () => {}, async (r) => {
+    await r.to(button(r.page, "Fix the directions"), 1.1);
+    await r.click();
+    await r.until(3.6);
+  }, "/plan"),
   stills: async () => {
     const p = await open(3);
     await p.screenshot({ path: `${out}/still.png` });
-    await button(p, "Eye level").click();
+    // Where things are, so build.py can point at them.
+    const box = async (l) => { const b = await l.boundingBox(); return [b.x, b.y, b.width, b.height].map(Math.round); };
+    const people = p.locator(".cases button");
+    writeFileSync("video/boxes.json", JSON.stringify({
+      card: await box(p.locator(".results")), told: await box(p.locator(".told")), wrong: await box(p.locator(".told .wrong")),
+      people: [await box(people.nth(0)), await box(people.nth(1)), await box(people.nth(2))],
+      scene: await box(p.locator(".scene")), east: await box(p.getByRole("switch", { name: "East Lift" })), fix: await box(button(p, "Fix the directions")),
+    }));
+    await button(p, "Margaret’s view").click();
     await p.addStyleTag({ content: cinema });
     await p.waitForTimeout(800);
     await p.screenshot({ path: `${out}/eye.png` });
     await p.context().close();
     console.log("stills");
+  },
+  sheets: async () => {
+    const p = await open(1.5);
+    await button(p, "Fix the directions").click();
+    await arrived(p, 3);
+    for (const [id, label] of [["en", "English"], ["es", "Español"], ["fr", "Français"], ["zh", "中文"]]) {
+      await p.emulateMedia({ media: "screen" });
+      await p.setViewportSize({ width: 1600, height: 900 });
+      await p.getByRole("button", { name: /^Language/ }).click();
+      await p.getByRole("option", { name: label }).click();
+      await p.emulateMedia({ media: "print" });
+      await p.setViewportSize({ width: 760, height: 1000 });
+      await p.addStyleTag({ content: "@media print{body{background:#fff}.sheet{padding:44px}}" });
+      await p.waitForTimeout(200);
+      await p.screenshot({ path: `${out}/sheet-${id}.png` });
+    }
+    await p.context().close();
+    console.log("sheets");
   },
 };
 const wanted = process.argv.slice(2);

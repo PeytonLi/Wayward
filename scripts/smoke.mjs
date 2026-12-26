@@ -211,6 +211,20 @@ async function codes() {
   const bad = await open(await visit({}), "/lost#J2-nope");
   await bad.getByText("This code isn’t working").waitFor();
 }
+async function why() {
+  const context = await visit({ viewport: { width: 320, height: 700 } });
+  const p = await open(context);
+  await p.getByRole("link", { name: "Why it matters" }).click();
+  await p.getByText("$32,850").waitFor();
+  await p.getByRole("slider").first().fill("120");
+  await p.getByText("$65,700").waitFor();
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth),
+    320,
+  );
+  await p.getByRole("link", { name: "Watch three people try" }).first().click();
+  await p.getByRole("heading", { name: "Can they find" }).waitFor();
+}
 async function building() {
   const context = await visit({ reducedMotion: "reduce" });
   let p = await open(context, "/plan");
@@ -272,6 +286,7 @@ try {
     letters(),
     codes(),
     building(),
+    why(),
     phone(),
     phoneWithout3d(),
   ]);

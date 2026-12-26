@@ -24,45 +24,55 @@ body { margin: 0; background: #005c42; }
 #who b { display: block; font-size: 58px; line-height: 1.1; }
 #letter { left: 90px; bottom: 90px; width: 660px; padding: 38px 44px; font-size: 46px; opacity: 0; }
 #letter small { display: block; font-size: 32px; color: #51635d; margin-bottom: 8px; }
-#quote { left: 210px; right: 210px; bottom: 70px; padding: 32px 52px; display: flex; align-items: center; gap: 40px; font-size: 60px; font-style: italic; line-height: 1.2; opacity: 0; }
-#quote svg { width: 150px; flex: none; }
-#quote p { min-height: 144px; position: relative; flex: 1; }
+#quote { left: 210px; right: 210px; bottom: 56px; padding: 26px 52px; text-align: center; font-size: 56px; font-style: italic; line-height: 1.2; opacity: 0; }
+#tag { right: 60px; top: 50px; padding: 10px 24px; font-size: 32px; font-weight: 600; }
+#phone { position: absolute; right: 110px; top: 76px; width: 503px; height: 928px; border: 14px solid #12231e; border-radius: 58px; overflow: hidden; background: #e7efeb; box-shadow: 0 30px 90px #12231e66; }
+#phone video { width: 100%; height: 100%; object-fit: cover; }
+.sheet { position: absolute; top: 210px; width: 430px; border-radius: 6px; box-shadow: 0 18px 50px #00000059; }
 .title { display: grid; place-content: center; justify-items: center; text-align: center; }
 .mark { width: 150px; }
 .title h1 { font-size: 190px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.15; }
 .title p { font-size: 58px; color: #d5ebe2; }
 .dim { position: absolute; background: #fff; opacity: 0; }
 .ring { position: absolute; border: 4px solid #12231e; border-radius: 14px; opacity: 0; }
-.stack { padding: 110px 150px; }
+.stack { padding: 78px 150px; }
 .stack h2 { font-size: 44px; font-weight: 500; color: #51635d; margin-bottom: 26px; }
-.row { display: grid; grid-template-columns: 640px 1fr; align-items: center; min-height: 186px; border-top: 3px solid #d7dfdb; }
-.row b { font-size: 92px; font-weight: 750; letter-spacing: -0.025em; color: #005c42; }
-.row span { font-size: 48px; }
+.row { display: grid; grid-template-columns: 540px 1fr; align-items: center; min-height: 160px; border-top: 3px solid #d7dfdb; }
+.row b { font-size: 84px; font-weight: 750; letter-spacing: -0.025em; color: #005c42; }
+.row span { font-size: 46px; white-space: nowrap; }
 #end h1 { font-size: 150px; margin-top: 18px; }
 #end p { margin-top: 8px; }
 #links { margin-top: 64px; display: grid; gap: 10px; font-size: 48px; font-weight: 600; }
 </style></head><body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="90" data-fps="30" data-width="1920" data-height="1080">
+<div id="root" data-composition-id="main" data-start="0" data-duration="108.5" data-fps="30" data-width="1920" data-height="1080">
 <div id="s-walk" class="scene"><div class="cam" id="c-walk"><video id="v-walk" src="assets/walk.mp4" data-start="9.1" data-duration="5.2" data-track-index="1" muted playsinline></video></div>
   <div class="card" id="who"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="48" fill="#f7dfd4"/><path d="M12 88Q14 67 48 66Q82 67 84 88A48 48 0 0 1 12 88" fill="#d9501f"/><circle cx="48" cy="13" r="9" fill="#f4efe2"/><rect x="39" y="54" width="18" height="21" rx="8" fill="#b87352"/><rect x="27" y="22" width="42" height="43" rx="19" fill="#b87352"/><path fill="#f4efe2" d="M24 43Q18 15 46 15Q75 12 72 42Q58 33 55 24Q43 38 24 43"/><g fill="none" stroke="#2a1c17" stroke-width="2.2" stroke-linecap="round"><path d="M31 44a7 7 0 1 0 14 0a7 7 0 1 0-14 0M51 44a7 7 0 1 0 14 0a7 7 0 1 0-14 0M45 44h6M43 56q5 3 10 0"/></g></svg><div><b>Margaret</b>First visit</div></div>
   <div class="card" id="letter"><small>Her letter</small>Your appointment is in <b>Oncology</b>, level 2.</div></div>
 <div id="s-eye" class="scene"><div class="cam" id="c-eye"><img id="i-eye" src="assets/eye.png" alt="" /></div>
-  <div class="card" id="quote"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="48" fill="#f7dfd4"/><path d="M12 88Q14 67 48 66Q82 67 84 88A48 48 0 0 1 12 88" fill="#d9501f"/><circle cx="48" cy="13" r="9" fill="#f4efe2"/><rect x="39" y="54" width="18" height="21" rx="8" fill="#b87352"/><rect x="27" y="22" width="42" height="43" rx="19" fill="#b87352"/><path fill="#f4efe2" d="M24 43Q18 15 46 15Q75 12 72 42Q58 33 55 24Q43 38 24 43"/><g fill="none" stroke="#2a1c17" stroke-width="2.2" stroke-linecap="round"><path d="M31 44a7 7 0 1 0 14 0a7 7 0 1 0-14 0M51 44a7 7 0 1 0 14 0a7 7 0 1 0-14 0M45 44h6M43 56q5 3 10 0"/></g></svg><p><span id="q1">“My letter says Oncology.</span> <span id="q2">The sign says Cancer Centre.</span> <span id="q3">Am I in the right place?”</span></p></div></div>
+</div>
+<div id="s-clip" class="scene"><div class="cam"><video id="v-clip" src="assets/margaret-clip.mp4" data-start="16.7" data-duration="8.2" data-track-index="2" muted playsinline></video></div>
+  <div class="card" id="tag">Preview clip</div>
+  <div class="card" id="quote"><p><span id="q1">“My letter says Oncology.</span> <span id="q2">The sign says Cancer Centre.</span> <span id="q3">Am I in the right place?”</span></p></div></div>
 <div id="s-app" class="scene white"><div class="cam" id="c-app"><img id="i-still" src="assets/still.png" alt="" />
-  <div class="dim" id="d1" style="left:1420px;top:336px;width:436px;height:88px"></div>
-  <div class="dim" id="d2" style="left:1420px;top:426px;width:436px;height:86px"></div>
-  <div class="dim" id="d3" style="left:1420px;top:514px;width:436px;height:84px"></div>
-  <div class="ring" id="ring" style="left:66px;top:491px;width:408px;height:72px"></div></div></div>
-<div id="s-fix" class="scene white"><div class="cam" id="c-fix"><video id="v-fix" src="assets/fix.mp4" data-start="46.4" data-duration="5.7" data-track-index="1" muted playsinline></video></div></div>
-<div id="s-lift" class="scene white"><div class="cam" id="c-lift"><video id="v-lift" src="assets/lift.mp4" data-start="52" data-duration="11" data-track-index="1" muted playsinline></video></div></div>
-<div id="s-voice" class="scene white"><div class="cam" id="c-voice"><video id="v-voice" src="assets/voice.mp4" data-start="62.9" data-duration="8.5" data-track-index="1" muted playsinline></video></div></div>
+  <div class="dim" id="d1" style="left:1502px;top:167px;width:360px;height:79px"></div>
+  <div class="dim" id="d2" style="left:1502px;top:248px;width:360px;height:79px"></div>
+  <div class="dim" id="d3" style="left:1502px;top:330px;width:360px;height:79px"></div>
+  <div class="ring" id="ring" style="left:1440px;top:935px;width:368px;height:70px"></div></div></div>
+<div id="s-fix" class="scene white"><div class="cam" id="c-fix"><video id="v-fix" src="assets/fix.mp4" data-start="46.6" data-duration="5.8" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-lift" class="scene white"><div class="cam" id="c-lift"><video id="v-lift" src="assets/lift.mp4" data-start="52.3" data-duration="11.1" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-voice" class="scene white"><div class="cam" id="c-voice"><video id="v-voice" src="assets/voice.mp4" data-start="63.4" data-duration="8.75" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-lost" class="scene white"><div class="cam" id="c-lost"><video id="v-lost" src="assets/lost.mp4" data-start="72.2" data-duration="8.2" data-track-index="1" muted playsinline></video></div><div id="phone"><video id="v-lost-phone" src="assets/lost-phone.mp4" data-start="72.2" data-duration="8.2" data-track-index="2" muted playsinline></video></div></div>
+<div id="s-batch" class="scene white"><div class="cam" id="c-batch"><video id="v-batch" src="assets/batch.mp4" data-start="80.4" data-duration="2.3" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-sheets" class="scene green"><img class="sheet" id="p0" src="assets/sheet-en.png" alt="" style="left:70px" /><img class="sheet" id="p1" src="assets/sheet-es.png" alt="" style="left:520px" /><img class="sheet" id="p2" src="assets/sheet-fr.png" alt="" style="left:970px" /><img class="sheet" id="p3" src="assets/sheet-zh.png" alt="" style="left:1420px" /></div>
+<div id="s-own" class="scene white"><div class="cam" id="c-own"><video id="v-own" src="assets/own.mp4" data-start="84.7" data-duration="3.4" data-track-index="1" muted playsinline></video></div></div>
 <div id="s-say" class="scene green say" style="opacity:1"><div id="told"><h2>Reception says</h2><ol><li id="l1">At reception, go east.</li><li id="l2">Take the stairs to level 2.</li><li id="l3">Continue to the junction.</li><li id="l4">Follow signs for Oncology.</li></ol></div><div id="easy">Easy.<br />If you already<br />know the way.</div></div>
 <div id="s-title" class="scene green title" style="opacity:1"><div id="t1"><svg class="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#fff"/><path d="M10 22 22 10M12 10h10v10" fill="none" stroke="#005c42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Wayward</h1><p>Test directions before a real person gets lost.</p></div></div>
 <div id="s-stack" class="scene white stack" style="opacity:1"><h2>Built with</h2>
   <div class="row" id="r1"><b>AssemblyAI</b><span>Transcribes directions and times every word</span></div>
-  <div class="row" id="r2"><b>Convex</b><span>Runs the simulation, syncs every test, hosts the site</span></div>
+  <div class="row" id="r2"><b>Convex</b><span>Runs the simulation, syncs it live, hosts the site</span></div>
   <div class="row" id="r3"><b>WorkOS</b><span>Signs in the hospital’s review team</span></div>
-  <div class="row" id="r4"><b>Sentry</b><span>Reports errors with people’s words stripped out</span></div></div>
+  <div class="row" id="r4"><b>Sentry</b><span>Reports errors with people’s words stripped out</span></div>
+  <div class="row" id="r5"><b>Hedra</b><span>Next: brings Margaret to life on camera</span></div></div>
 <div id="s-end" class="scene green title" style="opacity:1"><div id="end"><svg class="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#fff"/><path d="M10 22 22 10M12 10h10v10" fill="none" stroke="#005c42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Wayward</h1><p>Find where your directions fail before a visitor does.</p><div id="links"><div>exciting-oriole-49.convex.site</div><div>github.com/PeytonLi/Wayward</div></div></div></div>
 <audio id="a-n1" src="assets/n1.mp3" data-start="0.6" data-media-start="0" data-duration="5.60" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
 <audio id="a-n2" src="assets/n2.mp3" data-start="7.0" data-media-start="0" data-duration="1.90" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
@@ -76,12 +86,16 @@ body { margin: 0; background: #005c42; }
 <audio id="a-n7a" src="assets/n7.mp3" data-start="52.3" data-media-start="0" data-duration="2.28" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
 <audio id="a-n7b" src="assets/n7.mp3" data-start="54.9" data-media-start="2.3" data-duration="1.90" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
 <audio id="a-n7c" src="assets/n7.mp3" data-start="57.9" data-media-start="4.22" data-duration="2.18" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n8" src="assets/n8.mp3" data-start="63.0" data-media-start="0" data-duration="6.31" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n9" src="assets/n9.mp3" data-start="71.6" data-media-start="0" data-duration="8.87" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n10" src="assets/n10.mp3" data-start="81.4" data-media-start="0" data-duration="5.66" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n8" src="assets/n8.mp3" data-start="63.6" data-media-start="0" data-duration="6.31" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n11" src="assets/n11.mp3" data-start="72.5" data-media-start="0" data-duration="5.85" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n12a" src="assets/n12.mp3" data-start="80.7" data-media-start="0" data-duration="1.78" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n12b" src="assets/n12.mp3" data-start="82.58" data-media-start="1.88" data-duration="4.07" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n9" src="assets/n9.mp3" data-start="88.2" data-media-start="0" data-duration="8.87" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n13" src="assets/n13.mp3" data-start="97.4" data-media-start="0.15" data-duration="2.50" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n10" src="assets/n10.mp3" data-start="100.6" data-media-start="0" data-duration="5.66" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
 <audio id="a-margaret" src="assets/margaret-cut.wav" data-start="16.9" data-duration="8.3" data-track-index="11" data-volume="1.1"></audio>
-<audio id="a-word" src="assets/reception.wav" data-start="69.45" data-media-start="6.1" data-duration="1.1" data-track-index="11" data-volume="0.9"></audio>
-<audio id="a-music" src="assets/music.mp3" data-start="0" data-duration="90" data-track-index="12" data-volume="0.13" data-fade-in="1" data-fade-out="3"></audio>
+<audio id="a-word" src="assets/reception.wav" data-start="69.95" data-media-start="6.1" data-duration="1.1" data-track-index="11" data-volume="0.9"></audio>
+<audio id="a-music" src="assets/music.mp3" data-start="0" data-duration="108.5" data-track-index="12" data-volume="0.13" data-fade-in="1" data-fade-out="3"></audio>
 </div>
 <script>
 window.__timelines = window.__timelines || {};
@@ -109,33 +123,45 @@ rise("#easy", 6.95); slideOut("#s-say", 8.85);
 cut("#s-walk", 8.8, 13.95);
 t.fromTo("#c-walk", { scale: 1.02, x: 0, y: 0 }, { scale: 1.14, x: -130, y: -60, duration: 5.2, ease: "none" }, 8.8);
 rise("#who", 9.6); t.to("#who", { opacity: 0, duration: 0.25 }, 11.95); rise("#letter", 12.15);
-cut("#s-eye", 13.95, 25.9);
-t.fromTo("#c-eye", { scale: 1.02, x: -19, y: -8 }, { scale: 1.16, x: -154, y: -30, duration: 12, ease: "none" }, 13.95);
-rise("#quote", 16.6);
+cut("#s-eye", 13.95, 16.7); cut("#s-clip", 16.7, 25.9);
+t.fromTo("#c-eye", { scale: 1.02, x: -19, y: -8 }, { scale: 1.16, x: -154, y: -30, duration: 5, ease: "none" }, 13.95);
+rise("#quote", 16.8);
 t.fromTo("#q1", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 16.95);
 t.fromTo("#q2", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 19.85);
 t.fromTo("#q3", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 23.6);
 // 3. Title
 slideIn("#s-title", 25.35); rise("#t1", 25.75); slideOut("#s-title", 29.45);
 // 4. The studio, then each visitor by name
-cut("#s-app", 29.3, 46.4);
-cam("#c-app", [800, 450, 1], [[30.3, 1.1, 400, 380, 1.6], [32.0, 1.3, 1290, 400, 1.6], [42.8, 1.1, 380, 440, 1.9], [44.9, 1.3, 1365, 700, 1.7]]);
+cut("#s-app", 29.3, 46.6);
+cam("#c-app", [800, 450, 1], [[30.2, 1.0, 800, 808, 1.1], [32.0, 1.2, 616, 430, 1.3], [35.0, 1.1, 1402, 292, 1.7], [42.5, 1.1, 1353, 808, 1.9], [44.9, 1.3, 1402, 420, 1.7]]);
 const dim = (id, a, b) => { t.fromTo(id, { opacity: 0 }, { opacity: 0.72, duration: 0.25, immediateRender: false }, a); t.to(id, { opacity: 0, duration: 0.25 }, b); };
 dim("#d1", 37.75, 42.4); dim("#d2", 35.5, 37.75); dim("#d2", 39.4, 42.4); dim("#d3", 35.5, 39.4);
 t.fromTo("#ring", { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.35, ease: out }, 43.85);
 t.to("#ring", { opacity: 0, duration: 0.2 }, 45.0);
 // 5. Fix
-cut("#s-fix", 46.4, 52);
-cam("#c-fix", [1365, 700, 1.7], [[47.55, 1.1, 1290, 400, 1.35], [50.2, 1.2, 800, 450, 1]]);
+cut("#s-fix", 46.6, 52.3);
+cam("#c-fix", [1402, 420, 1.7], [[48.0, 1.2, 800, 450, 1]]);
 // 6. A lift breaks
-cut("#s-lift", 52, 62.9);
-cam("#c-lift", [800, 450, 1], [[52.1, 0.9, 400, 700, 1.6], [54.5, 0.9, 800, 450, 1]]);
+cut("#s-lift", 52.3, 63.4);
+cam("#c-lift", [800, 450, 1], [[52.4, 0.9, 795, 476, 1.6], [54.3, 1.0, 800, 450, 1]]);
 // 7. Voice
-cut("#s-voice", 62.9, 71.4);
-cam("#c-voice", [800, 450, 1], [[62.95, 0.9, 400, 520, 1.7], [66.0, 1.0, 330, 430, 2.1]]);
-// 8. Stack
-slideIn("#s-stack", 70.95); rise("#r1", 71.2); rise("#r2", 71.6); rise("#r3", 75.6); rise("#r4", 77.5);
-// 9. End
-slideIn("#s-end", 80.75); rise("#end", 81.2); rise("#links", 84.0);
+cut("#s-voice", 63.4, 72.2);
+cam("#c-voice", [800, 450, 1], [[65.0, 1.0, 800, 420, 1.5]]);
+// 8. Someone real gets lost
+cut("#s-lost", 72.2, 80.4);
+cam("#c-lost", [800, 450, 1], [[72.3, 1.0, 760, 400, 1.25]]);
+t.fromTo("#phone", { y: 1100 }, { y: 0, duration: 0.7, ease: out }, 72.6);
+// 9. Letters, languages, your own building
+cut("#s-batch", 80.4, 82.65);
+cam("#c-batch", [800, 420, 1.35], []);
+t.set("#c-batch", view(800, 420, 1.35), 80.3);
+cut("#s-sheets", 82.65, 84.7);
+["#p0", "#p1", "#p2", "#p3"].forEach((id, i) => t.fromTo(id, { y: 900, rotation: 4 }, { y: i % 2 ? 40 : 0, rotation: [-1.5, 1, -0.8, 1.4][i], duration: 0.55, ease: out }, 82.65 + i * 0.13));
+cut("#s-own", 84.7, 88.1);
+cam("#c-own", [800, 450, 1], [[84.8, 3.2, 800, 450, 1.03]]);
+// 10. Stack
+slideIn("#s-stack", 87.55); rise("#r1", 87.85); rise("#r2", 88.2); rise("#r3", 92.2); rise("#r4", 94.1); rise("#r5", 97.3);
+// 11. End
+slideIn("#s-end", 99.95); rise("#end", 100.4); rise("#links", 103.2);
 window.__timelines.main = t;
 </script></body></html>

@@ -95,7 +95,11 @@ export default function Scene(props: Props) {
     }),
     ...(["West", "East"] as Side[]).map((side) => ({
       text: side + " Lift",
-      spot: new T.Vector3(side === "West" ? -8.5 : 8.5, 5.2, -2),
+      spot: new T.Vector3(
+        side === "West" ? -8.5 : 8.5,
+        side === "West" ? 4.3 : 5.2,
+        -2,
+      ),
       kind: "lift",
       lift: side,
     })),

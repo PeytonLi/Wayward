@@ -58,6 +58,7 @@ import {
 import "./style.css";
 const Review = lazy(() => import("./Review"));
 const Batch = lazy(() => import("./Batch"));
+const Why = lazy(() => import("./Why"));
 const PlanPage = lazy(() => import("./Building"));
 const Scene = lazy(() => import("./Scene"));
 const everywhere = Object.keys(places) as Place[];
@@ -191,7 +192,10 @@ function App() {
     [eye, look] = useState(false),
     [flat, flatten] = useState(false),
     [more, open] = useState(false),
-    [panel, show] = useState<keyof typeof titles | "">(""),
+    [panel, show] = useState<keyof typeof titles | "">(
+      // Signing in comes back here, so carry on where they left off.
+      location.pathname === "/callback" ? "review" : "",
+    ),
     [lang, speak] = useState<Language>("en"),
     [copied, copy] = useState(false);
   const { speaking, say, stop, player } = useVoice();
@@ -378,6 +382,9 @@ function App() {
           {!sample && status === "Local" && import.meta.env.VITE_CONVEX_URL && (
             <small>Offline. Saved on this device.</small>
           )}
+          <a className="about" href="/why">
+            Why it matters
+          </a>
           {sample ? (
             <a className="button" href="/">
               Try it yourself
@@ -685,7 +692,11 @@ function App() {
       {player}
       <dialog
         ref={dialog}
-        onClose={() => show("")}
+        onClose={() => {
+          show("");
+          if (location.pathname === "/callback")
+            window.history.replaceState(null, "", "/");
+        }}
         aria-label={panel ? titles[panel] : undefined}
         onClick={(e) => e.target === dialog.current && show("")}
       >
@@ -731,6 +742,10 @@ const page = location.pathname.replace(/\/$/, "");
 createRoot(document.getElementById("root")!).render(
   page === "/lost" ? (
     <Lost />
+  ) : page === "/why" ? (
+    <Suspense>
+      <Why />
+    </Suspense>
   ) : page === "/plan" ? (
     <Suspense>
       <PlanPage />

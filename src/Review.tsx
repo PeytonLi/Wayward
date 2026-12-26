@@ -51,18 +51,13 @@ function Panel({ revision, load }: Props) {
       )}
       {data?.write && (
         <>
-          {db && (
-            <Speech
-              client={db}
-              current={revision}
-              apply={(patch) => load({ ...revision, ...patch })}
-            />
-          )}
           <p>
-            Your decision on the {places[goal(revision)].name} directions above
-            is shared with your organization.
+            Do the {places[goal(revision)].name} directions work? Your team sees
+            your decision.
           </p>
-          <button onClick={() => decide("approved")}>Approve</button>
+          <button className="primary" onClick={() => decide("approved")}>
+            Approve
+          </button>
           <button onClick={() => decide("flagged")}>Flag a problem</button>
         </>
       )}
@@ -84,6 +79,17 @@ function Panel({ revision, load }: Props) {
           <button onClick={() => load(row.revision)}>Open</button>
         </div>
       ))}
+      {data?.rows.length === 0 && <p>No decisions yet.</p>}
+      {data?.write && db && (
+        <details>
+          <summary>Record new directions</summary>
+          <Speech
+            client={db}
+            current={revision}
+            apply={(patch) => load({ ...revision, ...patch })}
+          />
+        </details>
+      )}
       <button className="quiet" onClick={() => void signOut()}>
         Sign out
       </button>
