@@ -17,15 +17,23 @@ V = [
  ("n7a","n7",52.3,0,2.28,"But buildings change. If the east lift breaks,"),
  ("n7b","n7",54.9,2.3,4.2,"those same directions fail everyone."),
  ("n7c","n7",57.9,4.22,6.4,"Reroute them west, and everyone gets there again."),
- ("n8","n8",63.6,0,6.31,"You can start from a recording, too. AssemblyAI times every word,\nso you can click one, and hear exactly what was said."),
- ("n11","n11",72.5,0,5.85,"And when someone real still gets lost, they scan a code on the wall.\nTwo taps, and a pin lands on your model, live."),
- ("n12a","n12",80.7,0,1.78,"Test every letter you send in one go."),
- ("n12b","n12",82.58,1.88,5.95,"Print the fixed directions in four languages.\nOr draw your own building, and test that."),
- ("n9","n9",88.2,0,8.87,"Convex runs the simulation, syncs every test live, and hosts the site.\nWorkOS signs in the review team. And Sentry reports errors,\nwith people's words stripped out."),
- *([] if HEDRA else [("n13","n13",97.4,0.15,2.65,"Next up, Hedra brings Margaret to life on camera.")]),
- ("n10","n10",100.6,0,5.66,"The people who write directions already know the way.\nWayward shows you where they fail, for everyone who doesn't."),
+ ("n14","n14",63.9,0,7.6,"So why does this matter? Because one room can have three names.\nThe doctor says X-ray. The letter says Radiology.\nAnd the sign says Diagnostic Imaging."),
+ ("n15","n15",72.4,0,7.85,"And getting lost is expensive. One estimate put the cost\nat a single hospital at $220,000 a year.\nMove the sliders, and see what it costs yours."),
+ ("n16","n16",83.6,0,4.7,"Every department gets the same test.\nThe dots show who arrives, and one click fixes all five."),
+ ("n17a","n17",89.9,0,2.5,"Change any word, and it's tested again, instantly."),
+ ("n17b","n17",92.6,2.6,5.8,"Step into Margaret's view,\nand see the sign exactly as she does."),
+ ("n8","n8",96.4,0,6.31,"You can start from a recording, too. AssemblyAI times every word,\nso you can click one, and hear exactly what was said."),
+ ("n18","n18",105.4,0,5.8,"Paste in every letter you send, or open a spreadsheet.\nWayward finds the ones that fail, and fixes them together."),
+ ("n19","n19",112.5,0,3.7,"Then print them for patients, in large type,\nwith a map, in four languages."),
+ ("n20","n20",116.7,0,1.85,"Next, put a code at every turn."),
+ ("n11","n11",119.3,0,5.85,"And when someone real still gets lost, they scan a code on the wall.\nTwo taps, and a pin lands on your model, live."),
+ ("n21","n21",127.6,0,6.2,"And it's not just our hospital. Bring your own floor plan,\ndraw the stops on top, and the same three visitors will test your building."),
+ ("n22","n22",137.2,0,5.2,"When the directions work, your team signs off.\nOne person approves, and everyone else sees it live."),
+ ("n9","n9",143.5,0,8.87,"Convex runs the simulation, syncs every test live, and hosts the site.\nWorkOS signs in the review team. And Sentry reports errors,\nwith people's words stripped out."),
+ *([] if HEDRA else [("n13","n13",152.7,0.15,2.65,"Next up, Hedra brings Margaret to life on camera.")]),
+ ("n10","n10",155.9,0,5.66,"The people who write directions already know the way.\nWayward shows you where they fail, for everyone who doesn't."),
 ]
-END = 108.5
+END = 163.8
 caps = [(s, s+e-m, t) for _,_,s,m,e,t in V] + [(16.9, 25.2, "Margaret: My letter says Oncology. The sign says Cancer Centre.\nAm I in the right place?")]
 ts = lambda x: "%02d:%02d:%02d,%03d" % (x//3600, x%3600//60, x%60, round(x%1*1000)%1000)
 open("wayward-demo.srt","w",encoding="utf8",newline="\n").write("\n".join(f"{i}\n{ts(a)} --> {ts(b)}\n{t}\n" for i,(a,b,t) in enumerate(sorted(caps),1)))
@@ -63,8 +71,8 @@ body {{ margin: 0; background: #005c42; }}
 #letter small {{ display: block; font-size: 32px; color: #51635d; margin-bottom: 8px; }}
 #quote {{ left: 210px; right: 210px; bottom: 56px; padding: 26px 52px; text-align: center; font-size: 56px; font-style: italic; line-height: 1.2; opacity: 0; }}
 #tag {{ right: 60px; top: 50px; padding: 10px 24px; font-size: 32px; font-weight: 600; }}
-#phone {{ position: absolute; right: 110px; top: 76px; width: 503px; height: 928px; border: 14px solid #12231e; border-radius: 58px; overflow: hidden; background: #e7efeb; box-shadow: 0 30px 90px #12231e66; }}
-#phone video {{ width: 100%; height: 100%; object-fit: cover; }}
+.phone {{ position: absolute; right: 110px; top: 76px; width: 503px; height: 928px; border: 14px solid #12231e; border-radius: 58px; overflow: hidden; background: #e7efeb; box-shadow: 0 30px 90px #12231e66; }}
+.phone video {{ width: 100%; height: 100%; object-fit: cover; }}
 .sheet {{ position: absolute; top: 210px; width: 430px; border-radius: 6px; box-shadow: 0 18px 50px #00000059; }}
 .title {{ display: grid; place-content: center; justify-items: center; text-align: center; }}
 .mark {{ width: 150px; }}
@@ -97,11 +105,16 @@ body {{ margin: 0; background: #005c42; }}
   <div class="ring" id="ring" style="{place(box["wrong"], 5)}"></div></div></div>
 <div id="s-fix" class="scene white"><div class="cam" id="c-fix">{video("fix",46.6,5.8)}</div></div>
 <div id="s-lift" class="scene white"><div class="cam" id="c-lift">{video("lift",52.3,11.1)}</div></div>
-<div id="s-voice" class="scene white"><div class="cam" id="c-voice">{video("voice",63.4,8.75)}</div></div>
-<div id="s-lost" class="scene white"><div class="cam" id="c-lost">{video("lost",72.2,8.2)}</div><div id="phone">{video("lost-phone",72.2,8.2,2)}</div></div>
-<div id="s-batch" class="scene white"><div class="cam" id="c-batch">{video("batch",80.4,2.3)}</div></div>
+<div id="s-why" class="scene white"><div class="cam" id="c-why">{video("why",63.4,19.8)}</div></div>
+<div id="s-depts" class="scene white"><div class="cam" id="c-depts">{video("depts",83.2,6.4)}</div></div>
+<div id="s-words" class="scene white"><div class="cam" id="c-words">{video("words",89.6,6.6)}</div></div>
+<div id="s-voice" class="scene white"><div class="cam" id="c-voice">{video("voice",96.2,8.75)}</div></div>
+<div id="s-batch" class="scene white"><div class="cam" id="c-batch">{video("batch",104.95,7.25)}</div></div>
 <div id="s-sheets" class="scene green">{"".join(f'<img class="sheet" id="p{i}" src="assets/sheet-{l}.png" alt="" style="left:{70+i*450}px" />' for i,l in enumerate(["en","es","fr","zh"]))}</div>
-<div id="s-own" class="scene white"><div class="cam" id="c-own">{video("own",84.7,3.4)}</div></div>
+<div id="s-codes" class="scene white"><div class="cam" id="c-codes">{video("codes",116.4,2.6)}</div></div>
+<div id="s-lost" class="scene white"><div class="cam" id="c-lost">{video("lost",119,8.2)}</div><div class="phone" id="phone">{video("lost-phone",119,8.2,2)}</div></div>
+<div id="s-own" class="scene white"><div class="cam" id="c-own">{video("own",127.2,9.6)}</div></div>
+<div id="s-team" class="scene white"><div class="cam" id="c-team">{video("team",136.8,6.6)}</div><div class="phone" id="phone2">{video("team-phone",136.8,6.6,2)}</div></div>
 <div id="s-say" class="scene green say" style="opacity:1"><div id="told"><h2>Reception says</h2><ol><li id="l1">At reception, go east.</li><li id="l2">Take the stairs to level 2.</li><li id="l3">Continue to the junction.</li><li id="l4">Follow signs for Oncology.</li></ol></div><div id="easy">Easy.<br />If you already<br />know the way.</div></div>
 <div id="s-title" class="scene green title" style="opacity:1"><div id="t1">{mark}<h1>Wayward</h1><p>Test directions before a real person gets lost.</p></div></div>
 <div id="s-stack" class="scene white stack" style="opacity:1"><h2>Built with</h2>
@@ -113,8 +126,8 @@ body {{ margin: 0; background: #005c42; }}
 <div id="s-end" class="scene green title" style="opacity:1"><div id="end">{mark}<h1>Wayward</h1><p>Find where your directions fail before a visitor does.</p><div id="links"><div>exciting-oriole-49.convex.site</div><div>github.com/PeytonLi/Wayward</div></div></div></div>
 {audio}
 <audio id="a-margaret" src="assets/margaret-cut.wav" data-start="16.9" data-duration="8.3" data-track-index="11" data-volume="1.1"></audio>
-<audio id="a-word" src="assets/reception.wav" data-start="69.95" data-media-start="6.1" data-duration="1.1" data-track-index="11" data-volume="0.9"></audio>
-<audio id="a-music" src="assets/music.mp3" data-start="0" data-duration="{END}" data-track-index="12" data-volume="0.13" data-fade-in="1" data-fade-out="3"></audio>
+<audio id="a-word" src="assets/reception.wav" data-start="102.75" data-media-start="6.1" data-duration="1.1" data-track-index="11" data-volume="0.9"></audio>
+<audio id="a-music" src="assets/music-long.mp3" data-start="0" data-duration="{END}" data-track-index="12" data-volume="0.13" data-fade-in="1" data-fade-out="3"></audio>
 </div>
 <script>
 window.__timelines = window.__timelines || {{}};
@@ -163,25 +176,38 @@ cam("#c-fix", [1402, 420, 1.7], [[48.0, 1.2, 800, 450, 1]]);
 // 6. A lift breaks
 cut("#s-lift", 52.3, 63.4);
 cam("#c-lift", [800, 450, 1], [[52.4, 0.9, 795, 476, 1.6], [54.3, 1.0, 800, 450, 1]]);
-// 7. Voice
-cut("#s-voice", 63.4, 72.2);
-cam("#c-voice", [800, 450, 1], [[65.0, 1.0, 800, 420, 1.5]]);
-// 8. Someone real gets lost
-cut("#s-lost", 72.2, 80.4);
-cam("#c-lost", [800, 450, 1], [[72.3, 1.0, 760, 400, 1.25]]);
-t.fromTo("#phone", {{ y: 1100 }}, {{ y: 0, duration: 0.7, ease: out }}, 72.6);
-// 9. Letters, languages, your own building
-cut("#s-batch", 80.4, 82.65);
-cam("#c-batch", [800, 420, 1.35], []);
-t.set("#c-batch", view(800, 420, 1.35), 80.3);
-cut("#s-sheets", 82.65, 84.7);
-["#p0", "#p1", "#p2", "#p3"].forEach((id, i) => t.fromTo(id, {{ y: 900, rotation: 4 }}, {{ y: i % 2 ? 40 : 0, rotation: [-1.5, 1, -0.8, 1.4][i], duration: 0.55, ease: out }}, 82.65 + i * 0.13));
-cut("#s-own", 84.7, 88.1);
-cam("#c-own", [800, 450, 1], [[84.8, 3.2, 800, 450, 1.03]]);
-// 10. Stack
-slideIn("#s-stack", 87.55); rise("#r1", 87.85); rise("#r2", 88.2); rise("#r3", 92.2); rise("#r4", 94.1); rise("#r5", 97.3);
-// 11. End
-slideIn("#s-end", 99.95); rise("#end", 100.4); rise("#links", 103.2);
+// 7. Why it matters
+cut("#s-why", 63.4, 83.2);
+cam("#c-why", [800, 450, 1], [[66.6, 1.1, 800, 400, 1.25], [71.1, 0.9, 800, 450, 1], [74.2, 1.1, 760, 300, 1.12], [79.9, 1, 800, 450, 1]]);
+// 8. Every department, every word
+cut("#s-depts", 83.2, 89.6);
+cam("#c-depts", [800, 450, 1], [[83.7, 0.9, 420, 260, 1.45], [87.9, 0.8, 640, 330, 1.2]]);
+cut("#s-words", 89.6, 96.2);
+cam("#c-words", [800, 450, 1], []);
+// 9. Voice
+cut("#s-voice", 96.2, 104.95);
+cam("#c-voice", [800, 450, 1], [[97.8, 1.0, 800, 420, 1.5]]);
+// 10. Letters and languages
+cut("#s-batch", 104.95, 112.2);
+cam("#c-batch", [800, 450, 1], [[105.0, 1.0, 800, 450, 1.25]]);
+cut("#s-sheets", 112.2, 116.4);
+["#p0", "#p1", "#p2", "#p3"].forEach((id, i) => t.fromTo(id, {{ y: 900, rotation: 4 }}, {{ y: i % 2 ? 40 : 0, rotation: [-1.5, 1, -0.8, 1.4][i], duration: 0.6, ease: out }}, 112.25 + i * 0.2));
+// 11. Someone real gets lost
+cut("#s-codes", 116.4, 119);
+cam("#c-codes", [800, 450, 1], [[117.4, 0.8, 800, 450, 1.3]]);
+cut("#s-lost", 119, 127.2);
+cam("#c-lost", [800, 450, 1], [[119.1, 1.0, 760, 400, 1.25]]);
+t.fromTo("#phone", {{ y: 1100 }}, {{ y: 0, duration: 0.7, ease: out }}, 119.4);
+// 12. Your own building, then sign-off
+cut("#s-own", 127.2, 136.8);
+cam("#c-own", [800, 450, 1], []);
+cut("#s-team", 136.8, 143.4);
+cam("#c-team", [800, 450, 1], [[136.9, 1.0, 1020, 450, 1.25]]);
+t.fromTo("#phone2", {{ y: 1100 }}, {{ y: 0, duration: 0.7, ease: out }}, 137.2);
+// 13. Stack
+slideIn("#s-stack", 142.85); rise("#r1", 143.15); rise("#r2", 143.5); rise("#r3", 147.5); rise("#r4", 149.4); rise("#r5", 152.6);
+// 14. End
+slideIn("#s-end", 155.25); rise("#end", 155.7); rise("#links", 158.5);
 window.__timelines.main = t;
 </script></body></html>'''
 open("index.html","w",encoding="utf8",newline="\n").write(html)

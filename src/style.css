@@ -917,6 +917,10 @@ main.lost {
 .level > svg:not(.editing) {
   max-height: calc((100dvh - 330px) / 2);
 }
+/* A building with one level has the whole height to itself. */
+h1 + .level:last-child > svg:not(.editing) {
+  max-height: calc(100dvh - 260px);
+}
 .level > .editing {
   cursor: crosshair;
   touch-action: none;

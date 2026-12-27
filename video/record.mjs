@@ -63,17 +63,21 @@ async function take(name, setup, script, path) {
     at: () => n / 30,
     hide: () => page.evaluate(() => (document.getElementById("cur").hidden = true)),
     async until(t) { while (n < t * 30) await frame(); },
-    async to(target, t) {
+    async to(target, t, fx = 0.55, fy = 0.6) {
       const b = await target.boundingBox(), x0 = x, y0 = y, from = n, frames = Math.round(t * 30) - n;
       for (let i = 1; i <= frames; i++) {
         const k = i / frames, e = k * k * (3 - 2 * k);
-        x = x0 + (b.x + b.width * 0.55 - x0) * e;
-        y = y0 + (b.y + b.height * 0.6 - y0) * e;
+        x = x0 + (b.x + b.width * fx - x0) * e;
+        y = y0 + (b.y + b.height * fy - y0) * e;
         await frame();
       }
     },
+    async drag(target, t, fx) { press = 1e9; await page.mouse.down(); await rec.to(target, t, fx, 0.5); await page.mouse.up(); press = 0; },
+    async type(text) { for (const c of text) { await page.keyboard.type(c); await frame(); } },
     async click() { press = 4; await page.mouse.down(); await page.mouse.up(); await frame(); },
-    async scroll(dy, t) {
+    // Ends with the target this far from the top of the window.
+    async scroll(target, t, gap) {
+      const dy = (await target.boundingBox()).y - gap;
       const frames = Math.round(t * 30) - n, s0 = await page.evaluate(() => scrollY);
       for (let i = 1; i <= frames; i++) {
         const k = i / frames;
@@ -148,16 +152,133 @@ const takes = {
       await r.until(8.4);
     });
   },
-  batch: () => take("batch", async (p) => { await button(p, "More").click(); await button(p, "Test many letters").click(); await p.waitForTimeout(400); }, async (r) => {
-    await r.to(button(r.page, "Fix 5 letters"), 1.1);
+  why: () => take("why", async () => {}, async (r) => {
+    const section = (name) => r.page.locator("section", { has: r.page.getByRole("heading", { name }) });
+    const slider = (i) => r.page.getByRole("slider").nth(i);
+    await r.until(8);
+    await r.scroll(section("Everyone who checks"), 8.9, 30);
+    await r.until(9.6);
+    await r.scroll(section("Getting lost is expensive"), 10.5, 40);
+    await r.until(13.2);
+    await r.to(slider(0), 13.9, 0.187, 0.5);
+    await r.drag(slider(0), 15, 0.52);
+    await r.to(slider(1), 15.4, 0.15, 0.5);
+    await r.drag(slider(1), 16.2, 0.29);
+    await r.until(17);
+    await r.scroll(section("Where it fits"), 17.8, 60);
+    await r.until(20);
+  }, "/why"),
+  depts: () => take("depts", async () => {}, async (r) => {
+    const plate = r.page.getByRole("button", { name: /^Department/ });
+    await r.to(plate, 0.8);
     await r.click();
-    await r.until(3.2);
+    await r.until(2.9);
+    await r.to(r.page.getByRole("button", { name: /^Fix all/ }), 3.7);
+    await r.click();
+    await r.until(4.2);
+    await r.to(plate, 4.6);
+    await r.click();
+    await r.until(6.6);
   }),
-  own: () => take("own", async () => {}, async (r) => {
-    await r.to(button(r.page, "Fix the directions"), 1.1);
+  words: () => take("words", async (p) => { await button(p, "Fix the directions").click(); await arrived(p, 3); await settle(p); }, async (r) => {
+    await r.to(r.page.getByRole("button", { name: /^Name on the sign/ }), 0.7);
     await r.click();
+    await r.until(1);
+    await r.to(r.page.getByRole("option", { name: "Oncology" }), 1.5);
+    await r.click();
+    await r.to(button(r.page, "Margaret’s view"), 3);
+    await r.click();
+    await r.until(6.8);
+  }),
+  batch: () => take("batch", async (p) => {
+    await button(p, "More").click();
+    await button(p, "Test many letters").click();
+    const box = p.getByRole("textbox", { name: "Letters", exact: true });
+    p.letters = await box.inputValue();
+    await box.fill("");
+    await p.waitForTimeout(400);
+  }, async (r) => {
+    const box = r.page.getByRole("textbox", { name: "Letters", exact: true });
+    await r.to(box, 0.6);
+    await r.click();
+    await r.until(0.9);
+    await box.fill(r.page.letters);
     await r.until(3.6);
+    await r.to(button(r.page, "Fix 5 letters"), 4.6);
+    await r.click();
+    await r.until(7.4);
+  }),
+  codes: () => take("codes", async () => {}, async (r) => {
+    await r.to(button(r.page, "More"), 0.5);
+    await r.click();
+    await r.until(0.7);
+    await r.to(button(r.page, "“I’m lost” codes"), 1.05);
+    await r.click();
+    await r.until(2.8);
+  }),
+  own: () => take("own", async (p) => {
+    await p.evaluate(() => localStorage.setItem("wayward.plan", JSON.stringify({ floors: [{ ratio: 0.5 }], points: [], links: [], closed: [] })));
+    await p.reload();
+    await p.locator(".results").getByRole("button", { name: "Edit the building" }).click();
+  }, async (r) => {
+    const { page } = r, level = page.getByRole("group", { name: "Level 1" });
+    const tap = async (tool, t, x, y) => {
+      if (tool) { await r.to(button(page, tool), t - 0.45); await r.click(); }
+      await r.to(level, t, x, y);
+      await r.click();
+    };
+    await r.to(page.locator("label.button"), 0.8);
+    await r.click();
+    await page.locator("input[type=file]").setInputFiles(`${out}/floorplan.png`);
+    await level.locator("image").waitFor();
+    await r.until(1.4);
+    await tap("", 2, 0.07, 0.5);
+    await tap("Turn", 3, 0.565, 0.5);
+    const name = async (label, text) => {
+      await page.getByLabel(label).focus();
+      await page.getByLabel(label).selectText();
+      await r.type(text);
+    };
+    await name("Name", "the shop");
+    await tap("Department", 4.2, 0.565, 0.2);
+    for (const [label, text] of [["Name in the letter", "Eye clinic"], ["Name on the sign", "Ophthalmology"]]) await name(label, text);
+    await r.to(button(page, "Done"), 6);
+    await r.click();
+    await r.until(7);
+    await r.to(button(page, "Fix the directions"), 7.6);
+    await r.click();
+    await r.until(9.8);
   }, "/plan"),
+  // Needs two test accounts in one WorkOS organization: TEAM="admin@… password member@… password"
+  team: () => {
+    const [ae, ap, me, mp] = (process.env.TEAM || "").split(" ");
+    const signIn = async (p, email, password) => {
+      await button(p, "More").click();
+      await button(p, "Team review").click();
+      await button(p, "Sign in with WorkOS").click();
+      await p.locator("input[type=email],input[name=email]").first().fill(email);
+      await p.keyboard.press("Enter");
+      await p.locator("input[type=password]").first().fill(password);
+      await p.keyboard.press("Enter");
+      await p.waitForURL((u) => u.href.startsWith(site));
+      await button(p, "Sign out").waitFor();
+      await p.getByText("No decisions yet.").waitFor();
+    };
+    return take("team", async (p) => {
+      await button(p, "Fix the directions").click();
+      await arrived(p, 3);
+      const phone = await open(2, "/", { width: 390, height: 720 });
+      await Promise.all([signIn(p, ae, ap), signIn(phone, me, mp)]);
+      await p.waitForTimeout(6000);
+      for (const x of [p, phone]) await x.evaluate(() => document.activeElement.blur());
+      return phone;
+    }, async (r) => {
+      await r.until(1.6);
+      await r.to(button(r.page, "Approve"), 2.7);
+      await r.click();
+      await r.until(6.8);
+    });
+  },
   stills: async () => {
     const p = await open(3);
     await p.screenshot({ path: `${out}/still.png` });
@@ -196,5 +317,5 @@ const takes = {
   },
 };
 const wanted = process.argv.slice(2);
-await Promise.all((wanted.length ? wanted : Object.keys(takes)).map((k) => takes[k]()));
+await Promise.all((wanted.length ? wanted : Object.keys(takes)).map((k) => takes[k]().catch((e) => console.log(k, "FAILED", e.message))));
 await browser.close();

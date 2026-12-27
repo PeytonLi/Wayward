@@ -57,35 +57,76 @@ those same directions fail everyone.
 Reroute them west, and everyone gets there again.
 
 14
-00:01:03,600 --> 00:01:09,910
+00:01:03,900 --> 00:01:11,500
+So why does this matter? Because one room can have three names.
+The doctor says X-ray. The letter says Radiology.
+And the sign says Diagnostic Imaging.
+
+15
+00:01:12,400 --> 00:01:20,250
+And getting lost is expensive. One estimate put the cost
+at a single hospital at $220,000 a year.
+Move the sliders, and see what it costs yours.
+
+16
+00:01:23,600 --> 00:01:28,300
+Every department gets the same test.
+The dots show who arrives, and one click fixes all five.
+
+17
+00:01:29,900 --> 00:01:32,400
+Change any word, and it's tested again, instantly.
+
+18
+00:01:32,600 --> 00:01:35,800
+Step into Margaret's view,
+and see the sign exactly as she does.
+
+19
+00:01:36,400 --> 00:01:42,710
 You can start from a recording, too. AssemblyAI times every word,
 so you can click one, and hear exactly what was said.
 
-15
-00:01:12,500 --> 00:01:18,350
+20
+00:01:45,400 --> 00:01:51,200
+Paste in every letter you send, or open a spreadsheet.
+Wayward finds the ones that fail, and fixes them together.
+
+21
+00:01:52,500 --> 00:01:56,200
+Then print them for patients, in large type,
+with a map, in four languages.
+
+22
+00:01:56,700 --> 00:01:58,550
+Next, put a code at every turn.
+
+23
+00:01:59,300 --> 00:02:05,150
 And when someone real still gets lost, they scan a code on the wall.
 Two taps, and a pin lands on your model, live.
 
-16
-00:01:20,700 --> 00:01:22,480
-Test every letter you send in one go.
+24
+00:02:07,600 --> 00:02:13,800
+And it's not just our hospital. Bring your own floor plan,
+draw the stops on top, and the same three visitors will test your building.
 
-17
-00:01:22,580 --> 00:01:26,650
-Print the fixed directions in four languages.
-Or draw your own building, and test that.
+25
+00:02:17,200 --> 00:02:22,400
+When the directions work, your team signs off.
+One person approves, and everyone else sees it live.
 
-18
-00:01:28,200 --> 00:01:37,070
+26
+00:02:23,500 --> 00:02:32,370
 Convex runs the simulation, syncs every test live, and hosts the site.
 WorkOS signs in the review team. And Sentry reports errors,
 with people's words stripped out.
 
-19
-00:01:37,400 --> 00:01:39,900
+27
+00:02:32,700 --> 00:02:35,200
 Next up, Hedra brings Margaret to life on camera.
 
-20
-00:01:40,600 --> 00:01:46,260
+28
+00:02:35,900 --> 00:02:41,560
 The people who write directions already know the way.
 Wayward shows you where they fail, for everyone who doesn't.

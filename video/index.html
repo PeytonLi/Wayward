@@ -26,8 +26,8 @@ body { margin: 0; background: #005c42; }
 #letter small { display: block; font-size: 32px; color: #51635d; margin-bottom: 8px; }
 #quote { left: 210px; right: 210px; bottom: 56px; padding: 26px 52px; text-align: center; font-size: 56px; font-style: italic; line-height: 1.2; opacity: 0; }
 #tag { right: 60px; top: 50px; padding: 10px 24px; font-size: 32px; font-weight: 600; }
-#phone { position: absolute; right: 110px; top: 76px; width: 503px; height: 928px; border: 14px solid #12231e; border-radius: 58px; overflow: hidden; background: #e7efeb; box-shadow: 0 30px 90px #12231e66; }
-#phone video { width: 100%; height: 100%; object-fit: cover; }
+.phone { position: absolute; right: 110px; top: 76px; width: 503px; height: 928px; border: 14px solid #12231e; border-radius: 58px; overflow: hidden; background: #e7efeb; box-shadow: 0 30px 90px #12231e66; }
+.phone video { width: 100%; height: 100%; object-fit: cover; }
 .sheet { position: absolute; top: 210px; width: 430px; border-radius: 6px; box-shadow: 0 18px 50px #00000059; }
 .title { display: grid; place-content: center; justify-items: center; text-align: center; }
 .mark { width: 150px; }
@@ -44,7 +44,7 @@ body { margin: 0; background: #005c42; }
 #end p { margin-top: 8px; }
 #links { margin-top: 64px; display: grid; gap: 10px; font-size: 48px; font-weight: 600; }
 </style></head><body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="108.5" data-fps="30" data-width="1920" data-height="1080">
+<div id="root" data-composition-id="main" data-start="0" data-duration="163.8" data-fps="30" data-width="1920" data-height="1080">
 <div id="s-walk" class="scene"><div class="cam" id="c-walk"><video id="v-walk" src="assets/walk.mp4" data-start="9.1" data-duration="5.2" data-track-index="1" muted playsinline></video></div>
   <div class="card" id="who"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="48" fill="#f7dfd4"/><path d="M12 88Q14 67 48 66Q82 67 84 88A48 48 0 0 1 12 88" fill="#d9501f"/><circle cx="48" cy="13" r="9" fill="#f4efe2"/><rect x="39" y="54" width="18" height="21" rx="8" fill="#b87352"/><rect x="27" y="22" width="42" height="43" rx="19" fill="#b87352"/><path fill="#f4efe2" d="M24 43Q18 15 46 15Q75 12 72 42Q58 33 55 24Q43 38 24 43"/><g fill="none" stroke="#2a1c17" stroke-width="2.2" stroke-linecap="round"><path d="M31 44a7 7 0 1 0 14 0a7 7 0 1 0-14 0M51 44a7 7 0 1 0 14 0a7 7 0 1 0-14 0M45 44h6M43 56q5 3 10 0"/></g></svg><div><b>Margaret</b>First visit</div></div>
   <div class="card" id="letter"><small>Her letter</small>Your appointment is in <b>Oncology</b>, level 2.</div></div>
@@ -60,11 +60,16 @@ body { margin: 0; background: #005c42; }
   <div class="ring" id="ring" style="left:1440px;top:935px;width:368px;height:70px"></div></div></div>
 <div id="s-fix" class="scene white"><div class="cam" id="c-fix"><video id="v-fix" src="assets/fix.mp4" data-start="46.6" data-duration="5.8" data-track-index="1" muted playsinline></video></div></div>
 <div id="s-lift" class="scene white"><div class="cam" id="c-lift"><video id="v-lift" src="assets/lift.mp4" data-start="52.3" data-duration="11.1" data-track-index="1" muted playsinline></video></div></div>
-<div id="s-voice" class="scene white"><div class="cam" id="c-voice"><video id="v-voice" src="assets/voice.mp4" data-start="63.4" data-duration="8.75" data-track-index="1" muted playsinline></video></div></div>
-<div id="s-lost" class="scene white"><div class="cam" id="c-lost"><video id="v-lost" src="assets/lost.mp4" data-start="72.2" data-duration="8.2" data-track-index="1" muted playsinline></video></div><div id="phone"><video id="v-lost-phone" src="assets/lost-phone.mp4" data-start="72.2" data-duration="8.2" data-track-index="2" muted playsinline></video></div></div>
-<div id="s-batch" class="scene white"><div class="cam" id="c-batch"><video id="v-batch" src="assets/batch.mp4" data-start="80.4" data-duration="2.3" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-why" class="scene white"><div class="cam" id="c-why"><video id="v-why" src="assets/why.mp4" data-start="63.4" data-duration="19.8" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-depts" class="scene white"><div class="cam" id="c-depts"><video id="v-depts" src="assets/depts.mp4" data-start="83.2" data-duration="6.4" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-words" class="scene white"><div class="cam" id="c-words"><video id="v-words" src="assets/words.mp4" data-start="89.6" data-duration="6.6" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-voice" class="scene white"><div class="cam" id="c-voice"><video id="v-voice" src="assets/voice.mp4" data-start="96.2" data-duration="8.75" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-batch" class="scene white"><div class="cam" id="c-batch"><video id="v-batch" src="assets/batch.mp4" data-start="104.95" data-duration="7.25" data-track-index="1" muted playsinline></video></div></div>
 <div id="s-sheets" class="scene green"><img class="sheet" id="p0" src="assets/sheet-en.png" alt="" style="left:70px" /><img class="sheet" id="p1" src="assets/sheet-es.png" alt="" style="left:520px" /><img class="sheet" id="p2" src="assets/sheet-fr.png" alt="" style="left:970px" /><img class="sheet" id="p3" src="assets/sheet-zh.png" alt="" style="left:1420px" /></div>
-<div id="s-own" class="scene white"><div class="cam" id="c-own"><video id="v-own" src="assets/own.mp4" data-start="84.7" data-duration="3.4" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-codes" class="scene white"><div class="cam" id="c-codes"><video id="v-codes" src="assets/codes.mp4" data-start="116.4" data-duration="2.6" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-lost" class="scene white"><div class="cam" id="c-lost"><video id="v-lost" src="assets/lost.mp4" data-start="119" data-duration="8.2" data-track-index="1" muted playsinline></video></div><div class="phone" id="phone"><video id="v-lost-phone" src="assets/lost-phone.mp4" data-start="119" data-duration="8.2" data-track-index="2" muted playsinline></video></div></div>
+<div id="s-own" class="scene white"><div class="cam" id="c-own"><video id="v-own" src="assets/own.mp4" data-start="127.2" data-duration="9.6" data-track-index="1" muted playsinline></video></div></div>
+<div id="s-team" class="scene white"><div class="cam" id="c-team"><video id="v-team" src="assets/team.mp4" data-start="136.8" data-duration="6.6" data-track-index="1" muted playsinline></video></div><div class="phone" id="phone2"><video id="v-team-phone" src="assets/team-phone.mp4" data-start="136.8" data-duration="6.6" data-track-index="2" muted playsinline></video></div></div>
 <div id="s-say" class="scene green say" style="opacity:1"><div id="told"><h2>Reception says</h2><ol><li id="l1">At reception, go east.</li><li id="l2">Take the stairs to level 2.</li><li id="l3">Continue to the junction.</li><li id="l4">Follow signs for Oncology.</li></ol></div><div id="easy">Easy.<br />If you already<br />know the way.</div></div>
 <div id="s-title" class="scene green title" style="opacity:1"><div id="t1"><svg class="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#fff"/><path d="M10 22 22 10M12 10h10v10" fill="none" stroke="#005c42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Wayward</h1><p>Test directions before a real person gets lost.</p></div></div>
 <div id="s-stack" class="scene white stack" style="opacity:1"><h2>Built with</h2>
@@ -86,16 +91,24 @@ body { margin: 0; background: #005c42; }
 <audio id="a-n7a" src="assets/n7.mp3" data-start="52.3" data-media-start="0" data-duration="2.28" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
 <audio id="a-n7b" src="assets/n7.mp3" data-start="54.9" data-media-start="2.3" data-duration="1.90" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
 <audio id="a-n7c" src="assets/n7.mp3" data-start="57.9" data-media-start="4.22" data-duration="2.18" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n8" src="assets/n8.mp3" data-start="63.6" data-media-start="0" data-duration="6.31" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n11" src="assets/n11.mp3" data-start="72.5" data-media-start="0" data-duration="5.85" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n12a" src="assets/n12.mp3" data-start="80.7" data-media-start="0" data-duration="1.78" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n12b" src="assets/n12.mp3" data-start="82.58" data-media-start="1.88" data-duration="4.07" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n9" src="assets/n9.mp3" data-start="88.2" data-media-start="0" data-duration="8.87" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n13" src="assets/n13.mp3" data-start="97.4" data-media-start="0.15" data-duration="2.50" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
-<audio id="a-n10" src="assets/n10.mp3" data-start="100.6" data-media-start="0" data-duration="5.66" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n14" src="assets/n14.mp3" data-start="63.9" data-media-start="0" data-duration="7.60" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n15" src="assets/n15.mp3" data-start="72.4" data-media-start="0" data-duration="7.85" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n16" src="assets/n16.mp3" data-start="83.6" data-media-start="0" data-duration="4.70" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n17a" src="assets/n17.mp3" data-start="89.9" data-media-start="0" data-duration="2.50" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n17b" src="assets/n17.mp3" data-start="92.6" data-media-start="2.6" data-duration="3.20" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n8" src="assets/n8.mp3" data-start="96.4" data-media-start="0" data-duration="6.31" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n18" src="assets/n18.mp3" data-start="105.4" data-media-start="0" data-duration="5.80" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n19" src="assets/n19.mp3" data-start="112.5" data-media-start="0" data-duration="3.70" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n20" src="assets/n20.mp3" data-start="116.7" data-media-start="0" data-duration="1.85" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n11" src="assets/n11.mp3" data-start="119.3" data-media-start="0" data-duration="5.85" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n21" src="assets/n21.mp3" data-start="127.6" data-media-start="0" data-duration="6.20" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n22" src="assets/n22.mp3" data-start="137.2" data-media-start="0" data-duration="5.20" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n9" src="assets/n9.mp3" data-start="143.5" data-media-start="0" data-duration="8.87" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n13" src="assets/n13.mp3" data-start="152.7" data-media-start="0.15" data-duration="2.50" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
+<audio id="a-n10" src="assets/n10.mp3" data-start="155.9" data-media-start="0" data-duration="5.66" data-track-index="10" data-volume="1.2" data-fade-out="0.04"></audio>
 <audio id="a-margaret" src="assets/margaret-cut.wav" data-start="16.9" data-duration="8.3" data-track-index="11" data-volume="1.1"></audio>
-<audio id="a-word" src="assets/reception.wav" data-start="69.95" data-media-start="6.1" data-duration="1.1" data-track-index="11" data-volume="0.9"></audio>
-<audio id="a-music" src="assets/music.mp3" data-start="0" data-duration="108.5" data-track-index="12" data-volume="0.13" data-fade-in="1" data-fade-out="3"></audio>
+<audio id="a-word" src="assets/reception.wav" data-start="102.75" data-media-start="6.1" data-duration="1.1" data-track-index="11" data-volume="0.9"></audio>
+<audio id="a-music" src="assets/music-long.mp3" data-start="0" data-duration="163.8" data-track-index="12" data-volume="0.13" data-fade-in="1" data-fade-out="3"></audio>
 </div>
 <script>
 window.__timelines = window.__timelines || {};
@@ -144,24 +157,37 @@ cam("#c-fix", [1402, 420, 1.7], [[48.0, 1.2, 800, 450, 1]]);
 // 6. A lift breaks
 cut("#s-lift", 52.3, 63.4);
 cam("#c-lift", [800, 450, 1], [[52.4, 0.9, 795, 476, 1.6], [54.3, 1.0, 800, 450, 1]]);
-// 7. Voice
-cut("#s-voice", 63.4, 72.2);
-cam("#c-voice", [800, 450, 1], [[65.0, 1.0, 800, 420, 1.5]]);
-// 8. Someone real gets lost
-cut("#s-lost", 72.2, 80.4);
-cam("#c-lost", [800, 450, 1], [[72.3, 1.0, 760, 400, 1.25]]);
-t.fromTo("#phone", { y: 1100 }, { y: 0, duration: 0.7, ease: out }, 72.6);
-// 9. Letters, languages, your own building
-cut("#s-batch", 80.4, 82.65);
-cam("#c-batch", [800, 420, 1.35], []);
-t.set("#c-batch", view(800, 420, 1.35), 80.3);
-cut("#s-sheets", 82.65, 84.7);
-["#p0", "#p1", "#p2", "#p3"].forEach((id, i) => t.fromTo(id, { y: 900, rotation: 4 }, { y: i % 2 ? 40 : 0, rotation: [-1.5, 1, -0.8, 1.4][i], duration: 0.55, ease: out }, 82.65 + i * 0.13));
-cut("#s-own", 84.7, 88.1);
-cam("#c-own", [800, 450, 1], [[84.8, 3.2, 800, 450, 1.03]]);
-// 10. Stack
-slideIn("#s-stack", 87.55); rise("#r1", 87.85); rise("#r2", 88.2); rise("#r3", 92.2); rise("#r4", 94.1); rise("#r5", 97.3);
-// 11. End
-slideIn("#s-end", 99.95); rise("#end", 100.4); rise("#links", 103.2);
+// 7. Why it matters
+cut("#s-why", 63.4, 83.2);
+cam("#c-why", [800, 450, 1], [[66.6, 1.1, 800, 400, 1.25], [71.1, 0.9, 800, 450, 1], [74.2, 1.1, 760, 300, 1.12], [79.9, 1, 800, 450, 1]]);
+// 8. Every department, every word
+cut("#s-depts", 83.2, 89.6);
+cam("#c-depts", [800, 450, 1], [[83.7, 0.9, 420, 260, 1.45], [87.9, 0.8, 640, 330, 1.2]]);
+cut("#s-words", 89.6, 96.2);
+cam("#c-words", [800, 450, 1], []);
+// 9. Voice
+cut("#s-voice", 96.2, 104.95);
+cam("#c-voice", [800, 450, 1], [[97.8, 1.0, 800, 420, 1.5]]);
+// 10. Letters and languages
+cut("#s-batch", 104.95, 112.2);
+cam("#c-batch", [800, 450, 1], [[105.0, 1.0, 800, 450, 1.25]]);
+cut("#s-sheets", 112.2, 116.4);
+["#p0", "#p1", "#p2", "#p3"].forEach((id, i) => t.fromTo(id, { y: 900, rotation: 4 }, { y: i % 2 ? 40 : 0, rotation: [-1.5, 1, -0.8, 1.4][i], duration: 0.6, ease: out }, 112.25 + i * 0.2));
+// 11. Someone real gets lost
+cut("#s-codes", 116.4, 119);
+cam("#c-codes", [800, 450, 1], [[117.4, 0.8, 800, 450, 1.3]]);
+cut("#s-lost", 119, 127.2);
+cam("#c-lost", [800, 450, 1], [[119.1, 1.0, 760, 400, 1.25]]);
+t.fromTo("#phone", { y: 1100 }, { y: 0, duration: 0.7, ease: out }, 119.4);
+// 12. Your own building, then sign-off
+cut("#s-own", 127.2, 136.8);
+cam("#c-own", [800, 450, 1], []);
+cut("#s-team", 136.8, 143.4);
+cam("#c-team", [800, 450, 1], [[136.9, 1.0, 1020, 450, 1.25]]);
+t.fromTo("#phone2", { y: 1100 }, { y: 0, duration: 0.7, ease: out }, 137.2);
+// 13. Stack
+slideIn("#s-stack", 142.85); rise("#r1", 143.15); rise("#r2", 143.5); rise("#r3", 147.5); rise("#r4", 149.4); rise("#r5", 152.6);
+// 14. End
+slideIn("#s-end", 155.25); rise("#end", 155.7); rise("#links", 158.5);
 window.__timelines.main = t;
 </script></body></html>

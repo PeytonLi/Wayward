@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** AssemblyAI speech-to-text, hedra-avatar (script ready, not run yet)
 - **Started:** 2026-12-25T23:34:30Z
-- **Last updated:** 2026-12-26T07:00:00Z
+- **Last updated:** 2026-12-27T19:45:00Z
 
 ## Partner evidence
 
@@ -60,3 +60,11 @@ sources and a calculator (`src/Why.tsx`). Margaret now speaks in a stand-in clip
 until the Hedra one can be generated (`src/Visitor.tsx`). Made approving easier
 to find in team review (`src/Review.tsx`), and filmed the demo again
 (`video/build.py`).
+
+### 2026-12-27 - full feature demo
+
+Filmed a longer demo of the live app: the value page, all five departments,
+word changes, letter batches, handouts, "I'm lost" codes, drawing a building
+and a real team sign-off seen live on a second account (`video/record.mjs`,
+`video/build.py`). A building with one level now fills the screen
+(`src/style.css`).
