@@ -11,9 +11,9 @@
 - **Partner stack:** convex, workos, assemblyai, sentry, hedra
 - **Convex features:** schema, indexes, queries, mutations, actions, scheduled functions, realtime subscriptions
 - **Auth:** WorkOS
-- **AI models:** AssemblyAI speech-to-text, hedra-avatar (script ready, not run yet)
+- **AI models:** AssemblyAI universal-3-pro and universal-2, hedra-avatar (first render pending)
 - **Started:** 2026-12-25T23:34:30Z
-- **Last updated:** 2026-12-27T19:45:00Z
+- **Last updated:** 2026-12-27T19:29:58Z
 
 ## Partner evidence
 
@@ -21,7 +21,7 @@
 - **WorkOS:** AuthKit sign-in and organization roles for team review, on a staging tenant (`convex/auth.config.ts`, `convex/reviews.ts`, `src/Review.tsx`)
 - **AssemblyAI:** transcribes spoken directions with a time for every word (`server/transcribe.ts`, `convex/speech.ts`)
 - **Sentry:** error reports with all user content stripped out (`src/diagnostics.ts`, `tests/privacy.test.ts`)
-- **Hedra:** build tooling, wired in but not run yet because the API wallet has no credit. The clip in the app today is a stand-in animated locally (`video/hedra.mjs`, `video/margaret.py`)
+- **Hedra:** talking video for Margaret, one of the three visitors. The script sends her portrait and recorded line to `hedra-avatar` through the Hedra v3 API and puts the returned clip in the app. Build tooling; first render is waiting on API credit, so the current clip is a local stand-in (`video/hedra.mjs`, `src/Visitor.tsx`, `video/margaret.py`)
 
 ## Log
 
@@ -53,7 +53,7 @@ a page for drawing any building over its floor plan. Convex features: indexed
 reports, realtime subscription, scheduled deletion (`convex/reports.ts`,
 `src/Lost.tsx`, `src/Batch.tsx`, `src/handout.ts`, `src/plan.ts`).
 
-### 2026-12-26 - value page and new demo
+### 2026-12-26 - 39427dd
 
 Added a page that explains who Wayward is for and what getting lost costs, with
 sources and a calculator (`src/Why.tsx`). Margaret now speaks in a stand-in clip
@@ -61,7 +61,7 @@ until the Hedra one can be generated (`src/Visitor.tsx`). Made approving easier
 to find in team review (`src/Review.tsx`), and filmed the demo again
 (`video/build.py`).
 
-### 2026-12-27 - full feature demo
+### 2026-12-27 - 2547d3b
 
 Filmed a longer demo of the live app: the value page, all five departments,
 word changes, letter batches, handouts, "I'm lost" codes, drawing a building
