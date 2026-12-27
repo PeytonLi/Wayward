@@ -95,7 +95,7 @@ body {{ margin: 0; background: #005c42; }}
   <div class="card" id="letter"><small>Her letter</small>Your appointment is in <b>Oncology</b>, level 2.</div></div>
 <div id="s-eye" class="scene"><div class="cam" id="c-eye"><img id="i-eye" src="assets/eye.png" alt="" /></div>
 </div>
-<div id="s-clip" class="scene"><div class="cam">{video("clip",16.7,8.2,2,"assets/margaret-clip.mp4")}</div>
+<div id="s-clip" class="scene"><div class="cam">{video("clip",16.7,9.2,2,"assets/margaret-clip.mp4")}</div>
   {"" if HEDRA else '<div class="card" id="tag">Preview clip</div>'}
   <div class="card" id="quote"><p><span id="q1">“My letter says Oncology.</span> <span id="q2">The sign says Cancer Centre.</span> <span id="q3">Am I in the right place?”</span></p></div></div>
 <div id="s-app" class="scene white"><div class="cam" id="c-app"><img id="i-still" src="assets/still.png" alt="" />
